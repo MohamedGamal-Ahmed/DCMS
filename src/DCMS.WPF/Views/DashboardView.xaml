@@ -1,0 +1,203 @@
+<UserControl x:Class="DCMS.WPF.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:lvc="clr-namespace:LiveCharts.Wpf;assembly=LiveCharts.Wpf"
+             mc:Ignorable="d" 
+             d:DesignHeight="800" d:DesignWidth="1200"
+             FlowDirection="RightToLeft">
+    <Grid Margin="20" Background="WhiteSmoke">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/> <!-- KPIs -->
+            <RowDefinition Height="*"/>    <!-- Charts -->
+            <RowDefinition Height="*"/>    <!-- Workload -->
+        </Grid.RowDefinitions>
+
+        <!-- KPI Cards -->
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Card 1: Inbound -->
+            <Border Grid.Column="0" Margin="5" Padding="15" Background="White" CornerRadius="10" BorderBrush="#DDD" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="الوارد اليوم" FontSize="12" Foreground="Gray"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="📥" FontSize="30" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding TotalInboundToday}" FontSize="32" FontWeight="Bold"/>
+                        <TextBlock Text="/" FontSize="20" Margin="5,0" VerticalAlignment="Bottom"/>
+                        <TextBlock Text="{Binding TotalInboundMonth}" FontSize="20" Foreground="Gray" VerticalAlignment="Bottom"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 2: Outbound -->
+            <Border Grid.Column="1" Margin="5" Padding="15" Background="White" CornerRadius="10" BorderBrush="#DDD" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="الصادر اليوم" FontSize="12" Foreground="Gray"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="📤" FontSize="30" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding TotalOutboundToday}" FontSize="32" FontWeight="Bold"/>
+                        <TextBlock Text="/" FontSize="20" Margin="5,0" VerticalAlignment="Bottom"/>
+                        <TextBlock Text="{Binding TotalOutboundMonth}" FontSize="20" Foreground="Gray" VerticalAlignment="Bottom"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 3: Ongoing -->
+            <Border Grid.Column="2" Margin="5" Padding="15" Background="White" CornerRadius="10" BorderBrush="#DDD" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="موضوعات جارية" FontSize="12" Foreground="Gray"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="⏳" FontSize="30" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding OngoingTasks}" FontSize="32" FontWeight="Bold" Foreground="Orange"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 4: Closed -->
+            <Border Grid.Column="3" Margin="5" Padding="15" Background="White" CornerRadius="10" BorderBrush="#DDD" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="موضوعات مغلقة" FontSize="12" Foreground="Gray"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="✅" FontSize="30" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding ClosedTasks}" FontSize="32" FontWeight="Bold" Foreground="Green"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 5: Overdue Tasks -->
+            <Border Grid.Column="4" Margin="5" Padding="15" Background="White" CornerRadius="10" BorderBrush="#DDD" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="متأخرات (+7 أيام)" FontSize="12" Foreground="Gray"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="⚠️" FontSize="30" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding OverdueTasks}" FontSize="32" FontWeight="Bold" Foreground="Red"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 6: Upcoming Meetings -->
+            <Border Grid.Column="5" Margin="5" Padding="15" Background="White" CornerRadius="10" BorderBrush="#DDD" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="اجتماعات قادمة" FontSize="12" Foreground="Gray"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="📅" FontSize="30" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding UpcomingMeetings}" FontSize="32" FontWeight="Bold" Foreground="Blue"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 7: Response Rate -->
+            <Border Grid.Column="6" Margin="5" Padding="15" Background="White" CornerRadius="10" BorderBrush="#DDD" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="معدل الإنجاز" FontSize="12" Foreground="Gray"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="📊" FontSize="30" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock FontSize="32" FontWeight="Bold" Foreground="Purple">
+                            <TextBlock.Text>
+                                <Binding Path="ResponseRate" StringFormat="{}{0:F1}%"/>
+                            </TextBlock.Text>
+                        </TextBlock>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Charts Row -->
+        <Grid Grid.Row="1" Margin="0,0,0,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*"/>
+                <ColumnDefinition Width="1*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Inbound/Outbound Chart -->
+            <Border Grid.Column="0" Margin="5" Padding="15" Background="White" CornerRadius="10" BorderBrush="#DDD" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
+                </Border.Effect>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="حركة الوارد والصادر (آخر 6 شهور)" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <lvc:CartesianChart Grid.Row="1" Series="{Binding InboundOutboundSeries}" LegendLocation="Bottom">
+                        <lvc:CartesianChart.AxisX>
+                            <lvc:Axis Title="الشهر" Labels="{Binding InboundOutboundLabels}"></lvc:Axis>
+                        </lvc:CartesianChart.AxisX>
+                        <lvc:CartesianChart.AxisY>
+                            <lvc:Axis Title="العدد" LabelFormatter="{Binding YFormatter}"></lvc:Axis>
+                        </lvc:CartesianChart.AxisY>
+                    </lvc:CartesianChart>
+                </Grid>
+            </Border>
+
+            <!-- Status Pie Chart -->
+            <Border Grid.Column="1" Margin="5" Padding="15" Background="White" CornerRadius="10" BorderBrush="#DDD" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
+                </Border.Effect>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="توزيع الحالات" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <lvc:PieChart Grid.Row="1" Series="{Binding StatusSeries}" LegendLocation="Bottom" InnerRadius="50" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Workload Chart -->
+        <Border Grid.Row="2" Margin="5" Padding="15" Background="White" CornerRadius="10" BorderBrush="#DDD" BorderThickness="1">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.2"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="تحليل عبء العمل (للمهندسين)" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                <lvc:CartesianChart Grid.Row="1" Series="{Binding WorkloadSeries}" LegendLocation="Bottom">
+                    <lvc:CartesianChart.AxisX>
+                        <lvc:Axis Title="المهندس" Labels="{Binding EngineerLabels}"></lvc:Axis>
+                    </lvc:CartesianChart.AxisX>
+                    <lvc:CartesianChart.AxisY>
+                        <lvc:Axis Title="عدد المهام" LabelFormatter="{Binding YFormatter}"></lvc:Axis>
+                    </lvc:CartesianChart.AxisY>
+                </lvc:CartesianChart>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

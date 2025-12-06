@@ -1,0 +1,90 @@
+<Window x:Class="DCMS.WPF.Views.Dialogs.AboutDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="عن النظام" 
+        Height="500" Width="400"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="White"
+        FlowDirection="RightToLeft">
+    
+    <Border Padding="20">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+            <!-- Logo/Icon Area -->
+            <Border Width="120" Height="120" Background="#2C3E50" CornerRadius="60" Margin="0,0,0,20">
+                <TextBlock Text="DCMS" 
+                           Foreground="White" 
+                           FontSize="32" 
+                           FontWeight="Bold" 
+                           HorizontalAlignment="Center" 
+                           VerticalAlignment="Center"/>
+            </Border>
+
+            <!-- App Name -->
+            <TextBlock Text="نظام إدارة المراسلات" 
+                       FontSize="24" 
+                       FontWeight="Bold" 
+                       Foreground="#2C3E50"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,5"/>
+            
+            <TextBlock Text="DCMS" 
+                       FontSize="18" 
+                       Foreground="#7F8C8D"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,20"/>
+
+            <!-- Version Info -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,5">
+                <TextBlock Text="الإصدار: " FontWeight="SemiBold"/>
+                <TextBlock Text="1.0.0"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,20">
+                <TextBlock Text="تاريخ الإصدار: " FontWeight="SemiBold"/>
+                <TextBlock Text="نوفمبر 2025"/>
+            </StackPanel>
+
+            <!-- Developer Info -->
+            <Border BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" Padding="0,20,0,0" Width="300">
+                <StackPanel>
+                    <TextBlock Text="برمجة وتطوير" 
+                               HorizontalAlignment="Center" 
+                               Foreground="#7F8C8D"
+                               FontSize="12"/>
+                    <TextBlock Text="Mohamed Gamal" 
+                               HorizontalAlignment="Center" 
+                               FontWeight="Bold"
+                               FontSize="16"
+                               Foreground="#2980B9"
+                               Margin="0,5,0,0"/>
+                </StackPanel>
+            </Border>
+            
+            <!-- Close Button -->
+            <Button Content="إغلاق" 
+                    IsCancel="True"
+                    Width="100"
+                    Height="35"
+                    Margin="0,20,0,0"
+                    Background="#95A5A6"
+                    Foreground="White"
+                    BorderThickness="0"
+                    Cursor="Hand">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="5">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Button.Style>
+            </Button>
+        </StackPanel>
+    </Border>
+</Window>

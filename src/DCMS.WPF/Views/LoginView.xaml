@@ -1,0 +1,126 @@
+<Window x:Class="DCMS.WPF.Views.LoginView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="تسجيل الدخول - DCMS" 
+        Height="650" Width="400"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize"
+        Icon="/Assets/dcms_logo.png"
+        Background="White"
+        FlowDirection="RightToLeft">
+
+    <Border Background="White" CornerRadius="15" BorderBrush="#2196F3" BorderThickness="2">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="20" ShadowDepth="0" Opacity="0.3"/>
+        </Border.Effect>
+
+        <Grid Margin="30">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <StackPanel Grid.Row="1" Margin="0,20,0,30">
+                <Image Source="/Assets/dcms_logo.png" 
+                       Width="100" 
+                       Height="100" 
+                       HorizontalAlignment="Center" 
+                       Margin="0,0,0,20"/>
+                
+                <TextBlock Text="نظام إدارة المراسلات"
+                           FontSize="24"
+                           FontWeight="Bold"
+                           Foreground="#333"
+                           HorizontalAlignment="Center"/>
+                
+                <TextBlock Text="DCMS"
+                           FontSize="14"
+                           Foreground="#2196F3"
+                           HorizontalAlignment="Center"
+                           Margin="0,5,0,0"/>
+            </StackPanel>
+
+            <!-- Form -->
+            <StackPanel Grid.Row="2">
+                <TextBlock Text="اسم المستخدم" Foreground="#555" Margin="0,0,0,5"/>
+                <TextBox x:Name="txtUsername"
+                         Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
+                         Height="40"
+                         Padding="10"
+                         FontSize="14"
+                         BorderBrush="#DDD"
+                         BorderThickness="1"
+                         Margin="0,0,0,20"/>
+
+                <TextBlock Text="كلمة المرور" Foreground="#555" Margin="0,0,0,5"/>
+                <PasswordBox x:Name="txtPassword"
+                             Height="40"
+                             Padding="10"
+                             FontSize="14"
+                             BorderBrush="#DDD"
+                             BorderThickness="1"
+                             Margin="0,0,0,10"
+                             PasswordChanged="PasswordBox_PasswordChanged"/>
+
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Foreground="Red"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           Margin="0,10,0,20"
+                           FontSize="12"/>
+
+                <Button Content="دخول"
+                        Command="{Binding LoginCommand}"
+                        Click="BtnLogin_Click"
+                        IsDefault="True"
+                        Height="45"
+                        Background="#2196F3"
+                        Foreground="White"
+                        BorderThickness="0"
+                        FontSize="16"
+                        FontWeight="Bold"
+                        Cursor="Hand">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}"
+                                                CornerRadius="5"
+                                                BorderThickness="0">
+                                            <ContentPresenter HorizontalAlignment="Center" 
+                                                            VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Background" Value="#1976D2"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <ProgressBar x:Name="progressBar"
+                             IsIndeterminate="True"
+                             Height="4"
+                             Margin="0,15,0,0"
+                             Foreground="#4CAF50"
+                             Visibility="Collapsed"/>
+            </StackPanel>
+
+            <!-- Footer -->
+            <TextBlock Grid.Row="3" 
+                       Text="© 2025 DCMS"
+                       FontSize="11"
+                       Foreground="#AAA"
+                       HorizontalAlignment="Center"
+                       Margin="0,20,0,0"/>
+        </Grid>
+    </Border>
+</Window>

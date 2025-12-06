@@ -1,0 +1,15 @@
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\bin\Debug\net8.0\DCMS.Infrastructure.deps.json
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\bin\Debug\net8.0\DCMS.Infrastructure.runtimeconfig.json
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\bin\Debug\net8.0\DCMS.Infrastructure.dll
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\bin\Debug\net8.0\DCMS.Application.dll
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\bin\Debug\net8.0\DCMS.Domain.dll
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\obj\Debug\net8.0\DCMS.Infrastructure.csproj.AssemblyReference.cache
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\obj\Debug\net8.0\DCMS.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\obj\Debug\net8.0\DCMS.Infrastructure.AssemblyInfoInputs.cache
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\obj\Debug\net8.0\DCMS.Infrastructure.AssemblyInfo.cs
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\obj\Debug\net8.0\DCMS.Infrastructure.csproj.CoreCompileInputs.cache
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\obj\Debug\net8.0\DCMS.Inf.EE9ED0FA.Up2Date
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\obj\Debug\net8.0\DCMS.Infrastructure.dll
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\obj\Debug\net8.0\refint\DCMS.Infrastructure.dll
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\obj\Debug\net8.0\DCMS.Infrastructure.genruntimeconfig.cache
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Infrastructure\obj\Debug\net8.0\ref\DCMS.Infrastructure.dll

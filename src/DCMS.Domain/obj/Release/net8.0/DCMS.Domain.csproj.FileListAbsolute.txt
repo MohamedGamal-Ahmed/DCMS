@@ -1,0 +1,9 @@
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Domain\bin\Release\net8.0\DCMS.Domain.deps.json
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Domain\bin\Release\net8.0\DCMS.Domain.dll
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Domain\obj\Release\net8.0\DCMS.Domain.GeneratedMSBuildEditorConfig.editorconfig
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Domain\obj\Release\net8.0\DCMS.Domain.AssemblyInfoInputs.cache
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Domain\obj\Release\net8.0\DCMS.Domain.AssemblyInfo.cs
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Domain\obj\Release\net8.0\DCMS.Domain.csproj.CoreCompileInputs.cache
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Domain\obj\Release\net8.0\DCMS.Domain.dll
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Domain\obj\Release\net8.0\refint\DCMS.Domain.dll
+D:\M.Gamal\Learn\تجارب\DCMS\src\DCMS.Domain\obj\Release\net8.0\ref\DCMS.Domain.dll

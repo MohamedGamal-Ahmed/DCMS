@@ -1,0 +1,148 @@
+<UserControl x:Class="DCMS.WPF.Views.AuditLogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+             xmlns:converters="clr-namespace:DCMS.WPF.Converters"
+             Background="{DynamicResource MaterialDesignPaper}">
+    
+    <UserControl.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVisConverter"/>
+    </UserControl.Resources>
+    
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Text="سجل العمليات (Audit Log)" 
+                       Style="{DynamicResource MaterialDesignHeadline4TextBlock}"
+                       Margin="0,0,20,20"/>
+            <Button Content="🔄 تحديث" 
+                    Style="{DynamicResource MaterialDesignRaisedButton}"
+                    Command="{Binding RefreshCommand}"
+                    Margin="5"/>
+            
+            <Button Content="📥 تصدير Excel" 
+                    Style="{DynamicResource MaterialDesignRaisedButton}"
+                    Command="{Binding ExportCommand}"
+                    Background="#27AE60"
+                    Margin="5"/>
+            
+            <Button Content="🔄 إعادة تعيين" 
+                    Style="{DynamicResource MaterialDesignOutlinedButton}"
+                    Command="{Binding ResetFiltersCommand}"
+                    Margin="5"/>
+        </StackPanel>
+
+        <!-- Filters -->
+        <materialDesign:Card Grid.Row="1" Padding="16" Margin="0,0,0,16">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Row 1: User, Action, Entity filters -->
+                <ComboBox Grid.Column="0" 
+                         materialDesign:HintAssist.Hint="المستخدم"
+                         Style="{DynamicResource MaterialDesignOutlinedComboBox}"
+                         Margin="0,0,10,10"
+                         ItemsSource="{Binding UserNames}"
+                         SelectedItem="{Binding SelectedUserName, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <ComboBox Grid.Column="1" 
+                         materialDesign:HintAssist.Hint="نوع العملية"
+                         Style="{DynamicResource MaterialDesignOutlinedComboBox}"
+                         Margin="0,0,10,10"
+                         ItemsSource="{Binding ActionTypes}"
+                         SelectedItem="{Binding SelectedAction, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <ComboBox Grid.Column="2" 
+                         materialDesign:HintAssist.Hint="نوع الكائن"
+                         Style="{DynamicResource MaterialDesignOutlinedComboBox}"
+                         Margin="0,0,10,10"
+                         ItemsSource="{Binding EntityTypes}"
+                         SelectedItem="{Binding SelectedEntityType, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <!-- Row 2: Date range -->
+                <DatePicker Grid.Row="1" Grid.Column="0"
+                           materialDesign:HintAssist.Hint="من تاريخ"
+                           Style="{DynamicResource MaterialDesignOutlinedDatePicker}"
+                           Margin="0,0,10,0"
+                           SelectedDate="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <DatePicker Grid.Row="1" Grid.Column="1"
+                           materialDesign:HintAssist.Hint="إلى تاريخ"
+                           Style="{DynamicResource MaterialDesignOutlinedDatePicker}"
+                           Margin="0,0,10,0"
+                           SelectedDate="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}"/>
+            </Grid>
+        </materialDesign:Card>
+
+        <!-- DataGrid -->
+        <DataGrid Grid.Row="2"
+                 ItemsSource="{Binding Logs}"
+                 AutoGenerateColumns="False"
+                 IsReadOnly="True"
+                 CanUserAddRows="False"
+                 CanUserDeleteRows="False"
+                 SelectionMode="Single"
+                 SelectedItem="{Binding SelectedLog}"
+                 materialDesign:DataGridAssist.CellPadding="8"
+                 materialDesign:DataGridAssist.ColumnHeaderPadding="8">
+            
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="الوقت" 
+                                   Binding="{Binding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" 
+                                   Width="150"/>
+                
+                <DataGridTextColumn Header="المستخدم" 
+                                   Binding="{Binding UserName}" 
+                                   Width="120"/>
+                
+                <DataGridTextColumn Header="العملية" 
+                                   Binding="{Binding Action}" 
+                                   Width="100"/>
+                
+                <DataGridTextColumn Header="نوع الكائن" 
+                                   Binding="{Binding EntityType}" 
+                                   Width="120"/>
+                
+                <DataGridTextColumn Header="معرف الكائن" 
+                                   Binding="{Binding EntityId}" 
+                                   Width="100"/>
+                
+                <DataGridTextColumn Header="الوصف" 
+                                   Binding="{Binding Description}" 
+                                   Width="*"/>
+                
+                <DataGridTemplateColumn Header="التفاصيل" Width="100">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Button Content="عرض" 
+                                   Command="{Binding DataContext.ViewDetailsCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                   CommandParameter="{Binding}"
+                                   Style="{DynamicResource MaterialDesignFlatButton}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Loading indicator -->
+        <ProgressBar Grid.Row="2" 
+                    IsIndeterminate="True" 
+                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisConverter}}"
+                    VerticalAlignment="Top"/>
+    </Grid>
+</UserControl>
