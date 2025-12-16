@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:controls="clr-namespace:DCMS.WPF.Controls"
         mc:Ignorable="d"
         Title="نظام إدارة المراسلات - DCMS" 
         Height="700" Width="1200"
@@ -22,6 +23,7 @@
         <Border Grid.Column="0" Background="#2C3E50" BorderBrush="#34495E" BorderThickness="0,0,1,0">
             <Grid>
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
@@ -80,14 +82,30 @@
                             Content="📋  سجل العمليات"
                             Style="{DynamicResource NavButtonStyle}"
                             Click="BtnAuditLog_Click"/>
+
+                    <Button x:Name="btnReporting"
+                            Content="📊  التقارير"
+                            Style="{DynamicResource NavButtonStyle}"
+                            Click="BtnReporting_Click"/>
                     <Button x:Name="btnBackup"
                             Content="💾  النسخ الاحتياطي"
                             Style="{DynamicResource NavButtonStyle}"
                             Click="BtnBackup_Click"/>
+                    <Button x:Name="btnImport"
+                            Content="📥  استيراد من Excel"
+                            Style="{DynamicResource NavButtonStyle}"
+                            Click="BtnImport_Click"/>
+                    <Button x:Name="btnHelp"
+                            Content="❓  دليل المستخدم"
+                            Style="{DynamicResource NavButtonStyle}"
+                            Click="BtnHelp_Click"/>
                 </StackPanel>
 
+                <!-- Recent Items (Takes remaining space) -->
+                <controls:RecentItemsControl x:Name="recentItemsControl" Grid.Row="2" Margin="10"/>
+
                 <!-- User Info & Logout -->
-                <StackPanel Grid.Row="2" Margin="20" Background="#34495E">
+                <StackPanel Grid.Row="3" Margin="20" Background="#34495E">
                     <Border Background="#2C3E50" CornerRadius="5" Padding="10" Margin="0,0,0,10">
                         <StackPanel>
                             <TextBlock Text="👤 مرحباً" 
@@ -129,6 +147,9 @@
                     <Grid.Effect>
                         <DropShadowEffect Color="#E0E0E0" BlurRadius="10" ShadowDepth="2" Opacity="0.5"/>
                     </Grid.Effect>
+
+                    <!-- Global Search Bar -->
+                    <controls:GlobalSearchControl x:Name="searchControl" Width="500" HorizontalAlignment="Center" VerticalAlignment="Center" Panel.ZIndex="10"/>
                     
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0">
                         <!-- Notification Bell -->
@@ -158,7 +179,13 @@
                                         </Grid.RowDefinitions>
                                         
                                         <Border Grid.Row="0" BorderBrush="#ECF0F1" BorderThickness="0,0,0,1" Padding="15,10">
-                                            <TextBlock Text="الإشعارات" FontWeight="Bold" FontSize="14"/>
+                                            <Grid>
+                                                <TextBlock Text="الإشعارات" FontWeight="Bold" FontSize="14" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <Button x:Name="btnClearNotifications" Content="مسح الكل" Click="BtnClearNotifications_Click" 
+                                                        Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                        FontSize="12" Foreground="#E74C3C"/>
+                                            </Grid>
                                         </Border>
                                         
                                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">

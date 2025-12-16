@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using DCMS.WPF.Services;
@@ -9,18 +10,22 @@ namespace DCMS.WPF.ViewModels;
 public class BackupViewModel : ViewModelBase
 {
     private readonly BackupService _backupService;
+    private readonly DatabaseExportService _databaseExportService;
     private ObservableCollection<BackupInfo> _backups;
     private bool _isLoading;
 
-    public BackupViewModel(BackupService backupService)
+    public BackupViewModel(BackupService backupService, DatabaseExportService databaseExportService)
     {
         _backupService = backupService;
+        _databaseExportService = databaseExportService;
         _backups = new ObservableCollection<BackupInfo>();
         
         CreateBackupCommand = new RelayCommand(async _ => await CreateBackup());
         RestoreBackupCommand = new RelayCommand(async p => await RestoreBackup(p));
         DeleteBackupCommand = new RelayCommand(async p => await DeleteBackup(p));
         RefreshCommand = new RelayCommand(_ => LoadBackups());
+        ExportJsonCommand = new RelayCommand(async _ => await ExportJson());
+        ImportJsonCommand = new RelayCommand(async _ => await ImportJson());
 
         LoadBackups();
     }
@@ -41,6 +46,8 @@ public class BackupViewModel : ViewModelBase
     public ICommand RestoreBackupCommand { get; }
     public ICommand DeleteBackupCommand { get; }
     public ICommand RefreshCommand { get; }
+    public ICommand ExportJsonCommand { get; }
+    public ICommand ImportJsonCommand { get; }
 
     private void LoadBackups()
     {
@@ -98,7 +105,10 @@ public class BackupViewModel : ViewModelBase
             MessageBox.Show("تم استعادة النسخة الاحتياطية بنجاح. سيتم إعادة تشغيل التطبيق.", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
             
             // Restart application
-            System.Diagnostics.Process.Start(System.Windows.Application.ResourceAssembly.Location);
+            // Restart application
+            var exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
+            if (!string.IsNullOrEmpty(exePath))
+                System.Diagnostics.Process.Start(exePath);
             System.Windows.Application.Current.Shutdown();
         }
         catch (Exception ex)
@@ -131,6 +141,79 @@ public class BackupViewModel : ViewModelBase
         catch (Exception ex)
         {
             MessageBox.Show($"فشل حذف النسخة الاحتياطية: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task ExportJson()
+    {
+        try
+        {
+            var saveFileDialog = new SaveFileDialog
+            {
+                Filter = "JSON Files (*.json)|*.json",
+                FileName = $"DCMS_Backup_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.json",
+                Title = "حفظ نسخة احتياطية JSON"
+            };
+
+            if (saveFileDialog.ShowDialog() == true)
+            {
+                IsLoading = true;
+                // Use streaming export to avoid memory issues with large databases
+                await _databaseExportService.ExportToJsonFileAsync(saveFileDialog.FileName);
+                MessageBox.Show("تم تصدير النسخة الاحتياطية بنجاح", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"فشل تصدير النسخة الاحتياطية: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task ImportJson()
+    {
+        var result = MessageBox.Show(
+            "تحذير: استيراد النسخة الاحتياطية سيقوم بحذف جميع البيانات الحالية (عدا المستخدمين والمهندسين) واستبدالها بالنسخة المختارة.\nهل أنت متأكد من المتابعة؟",
+            "تأكيد الاستيراد",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+
+        if (result != MessageBoxResult.Yes) return;
+
+        try
+        {
+            var openFileDialog = new OpenFileDialog
+            {
+                Filter = "JSON Files (*.json)|*.json",
+                Title = "اختر ملف النسخة الاحتياطية JSON"
+            };
+
+            if (openFileDialog.ShowDialog() == true)
+            {
+                IsLoading = true;
+                // Use streaming import to avoid memory issues with large backups
+                await _databaseExportService.ImportFromJsonFileAsync(openFileDialog.FileName);
+                
+                MessageBox.Show("تم استيراد النسخة الاحتياطية بنجاح. سيتم إعادة تشغيل التطبيق.", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                
+                // Restart application
+                // Restart application
+                var exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
+                if (!string.IsNullOrEmpty(exePath))
+                    System.Diagnostics.Process.Start(exePath);
+                System.Windows.Application.Current.Shutdown();
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"فشل استيراد النسخة الاحتياطية: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            IsLoading = false;
         }
     }
 }

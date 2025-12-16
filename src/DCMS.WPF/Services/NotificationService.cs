@@ -104,6 +104,30 @@ public class NotificationService
         }
     }
 
+    public async Task MarkAllAsRead(int userId)
+    {
+        try
+        {
+            using (var scope = _serviceProvider.CreateScope())
+            {
+                var context = scope.ServiceProvider.GetRequiredService<DCMSDbContext>();
+                
+                // Directly update database without fetching entities
+                await context.Notifications
+                    .Where(n => n.UserId == userId && !n.IsRead)
+                    .ExecuteUpdateAsync(s => s.SetProperty(n => n.IsRead, true));
+
+                // Always trigger UI refresh
+                NotificationAdded?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error marking all as read: {ex.Message}");
+            throw; // Re-throw to be caught by UI
+        }
+    }
+
     private async void CheckForReminders(object? sender, EventArgs e)
     {
         try

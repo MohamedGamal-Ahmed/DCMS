@@ -7,6 +7,7 @@ using DCMS.WPF.Helpers;
 using Microsoft.EntityFrameworkCore;
 using DCMS.WPF.Services;
 using DCMS.Domain.Enums;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DCMS.WPF.ViewModels;
 
@@ -14,6 +15,10 @@ public class PostaOutboundViewModel : ViewModelBase
 {
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
     private readonly NotificationService _notificationService;
+    private readonly NumberingService _numberingService;
+    private readonly CodeLookupService _codeLookupService;
+    private readonly Services.CurrentUserService _currentUserService;
+    private readonly IServiceProvider _serviceProvider;
     private string _subjectNumber = string.Empty;
     private string _code = string.Empty;
     private string _toEntity = string.Empty;
@@ -24,18 +29,46 @@ public class PostaOutboundViewModel : ViewModelBase
     private string _attachmentUrl = string.Empty;
     private bool _isSaving;
 
-    public PostaOutboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, NotificationService notificationService)
+    public PostaOutboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, NotificationService notificationService, Services.CurrentUserService currentUserService, NumberingService numberingService, CodeLookupService codeLookupService, IServiceProvider serviceProvider)
     {
         _contextFactory = contextFactory;
         _notificationService = notificationService;
+        _numberingService = numberingService;
+        _codeLookupService = codeLookupService;
+        _currentUserService = currentUserService;
+        _serviceProvider = serviceProvider;
+
         SaveCommand = new RelayCommand(ExecuteSave, CanExecuteSave);
         ClearCommand = new RelayCommand(ExecuteClear);
+        ManageCodesCommand = new RelayCommand(ExecuteManageCodes);
 
         // Initialize Engineer Selectors
         ResponsibleEngineerSelector = new EngineerSelectorViewModel(_contextFactory, responsibleEngineersOnly: true);
         TransferredToSelector = new EngineerSelectorViewModel(_contextFactory, responsibleEngineersOnly: false);
 
         LoadNextSubjectNumber();
+    }
+
+    // Code Lookup Integration
+    public ObservableCollection<CodeEntry> AvailableCodes => _codeLookupService.AvailableCodes;
+    
+    private CodeEntry? _selectedCodeEntry;
+    public CodeEntry? SelectedCodeEntry
+    {
+        get => _selectedCodeEntry;
+        set
+        {
+            if (SetProperty(ref _selectedCodeEntry, value))
+            {
+                if (value != null)
+                {
+                    // Auto-fill logic (For Outbound, we fill "To" fields)
+                    Code = value.Code;
+                    ToEntity = value.Entity;
+                    ToEngineer = value.Engineer;
+                }
+            }
+        }
     }
 
     public EngineerSelectorViewModel ResponsibleEngineerSelector { get; }
@@ -50,7 +83,7 @@ public class PostaOutboundViewModel : ViewModelBase
     public string Code
     {
         get => _code;
-        set => SetProperty(ref _code, value);
+        set => SetProperty(ref _code, value?.ToUpperInvariant() ?? string.Empty);
     }
 
     public string ToEntity { get => _toEntity; set => SetProperty(ref _toEntity, value); }
@@ -63,34 +96,20 @@ public class PostaOutboundViewModel : ViewModelBase
 
     public ICommand SaveCommand { get; }
     public ICommand ClearCommand { get; }
+    public ICommand ManageCodesCommand { get; }
 
-    private async void LoadNextSubjectNumber()
+    public bool IsAdmin => _currentUserService.CurrentUser?.Role == UserRole.Admin;
+
+    private void ExecuteManageCodes(object? parameter)
     {
-        try
-        {
-            using var context = await _contextFactory.CreateDbContextAsync();
-            // Get all SubjectNumbers starting with "OUT-"
-            var subjectNumbers = await context.Outbounds
-                .Where(i => i.SubjectNumber.StartsWith("OUT-"))
-                .Select(i => i.SubjectNumber)
-                .ToListAsync();
+        var viewModel = _serviceProvider.GetRequiredService<ViewModels.CodesManagerViewModel>();
+        var view = new Views.CodesManagerView { DataContext = viewModel };
+        view.ShowDialog();
+    }
 
-            int maxNumber = 0;
-            foreach (var sn in subjectNumbers)
-            {
-                // Parse "OUT-XXXX"
-                if (sn.Length > 4 && int.TryParse(sn.Substring(4), out int num))
-                {
-                    if (num > maxNumber) maxNumber = num;
-                }
-            }
-            
-            SubjectNumber = $"OUT-{(maxNumber + 1):D4}";
-        }
-        catch
-        {
-            SubjectNumber = "OUT-0001";
-        }
+    private void LoadNextSubjectNumber()
+    {
+        SubjectNumber = "تلقائي";
     }
 
     private bool CanExecuteSave(object? parameter) => !string.IsNullOrWhiteSpace(Subject) && !IsSaving;
@@ -98,11 +117,16 @@ public class PostaOutboundViewModel : ViewModelBase
     private async void ExecuteSave(object? parameter)
     {
         IsSaving = true;
+
         try
         {
+            // Generate number on save
+            var generatedNumber = await _numberingService.GenerateNextOutboundNumberAsync();
+            SubjectNumber = generatedNumber;
+
             var outbound = new Outbound
             {
-                SubjectNumber = SubjectNumber,
+                SubjectNumber = generatedNumber,
                 Code = Code,
                 ToEntity = ToEntity,
                 ToEngineer = ToEngineer,
@@ -118,16 +142,20 @@ public class PostaOutboundViewModel : ViewModelBase
             context.Outbounds.Add(outbound);
             await context.SaveChangesAsync();
 
-            // Send Notification
+            // Add notification
             await _notificationService.AddNotification($"تم إضافة صادر جديد: {outbound.Subject}", outbound.Id.ToString(), NotificationType.Success);
 
-            MessageBox.Show($"تم حفظ الصادر بنجاح!\nرقم الصادر: {outbound.SubjectNumber}", "نجاح", 
+            MessageBox.Show($"تم حفظ الصادر بنجاح!\nرقم الصادر: {generatedNumber}", "نجاح", 
                 MessageBoxButton.OK, MessageBoxImage.Information);
+
             ExecuteClear(null);
+            LoadNextSubjectNumber();
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"حدث خطأ أثناء الحفظ: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+            var errorMessage = $"حدث خطأ أثناء الحفظ:\n{ex.Message}";
+            if (ex.InnerException != null) errorMessage += $"\n\nتفاصيل الخطأ:\n{ex.InnerException.Message}";
+            MessageBox.Show(errorMessage, "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

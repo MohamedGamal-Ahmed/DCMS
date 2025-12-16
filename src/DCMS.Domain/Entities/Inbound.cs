@@ -18,13 +18,17 @@ public class Inbound
     public string? Reply { get; set; } // الرد
     public CorrespondenceStatus Status { get; set; } = CorrespondenceStatus.New;
     public ContractType? ContractType { get; set; } // نوع العقد (للعقود فقط)
-    public string? AttachmentUrl { get; set; } // رابط المرفقات (URL)
+    public string? AttachmentUrl { get; set; } // رابط المرفقات (URL) - قديم للتوافق
+    public string? OriginalAttachmentUrl { get; set; } // مرفق الوارد الأصلي (نظام جديد)
+    public string? ReplyAttachmentUrl { get; set; } // مرفق الرد النهائي/المباشر
     public int? CreatedByUserId { get; set; }
+    public int? UpdatedByUserId { get; set; } // قام بالتعديل/الإغلاق
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation properties
     public User? CreatedByUser { get; set; }
+    public User? UpdatedByUser { get; set; }
     public ICollection<InboundResponsibleEngineer> ResponsibleEngineers { get; set; } = new List<InboundResponsibleEngineer>();
     public ICollection<InboundTransfer> Transfers { get; set; } = new List<InboundTransfer>();
 }

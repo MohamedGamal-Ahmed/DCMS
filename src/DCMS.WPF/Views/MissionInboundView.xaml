@@ -60,11 +60,40 @@
                                FontWeight="Bold" 
                                Foreground="#333"
                                Margin="0,0,0,5"/>
-                    <TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"
-                             Height="40"
-                             Padding="10"
-                             FontSize="14"
-                             Margin="0,0,0,20"/>
+                    <Grid Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <ComboBox Grid.Column="0"
+                                  ItemsSource="{Binding AvailableCodes}"
+                                  SelectedItem="{Binding SelectedCodeEntry}"
+                                  Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"
+                                  IsEditable="True"
+                                  DisplayMemberPath="Code"
+                                  SelectedValuePath="Code"
+                                  Height="40"
+                                  Padding="10"
+                                  FontSize="14"/>
+
+                        <Button Grid.Column="1"
+                                Command="{Binding ManageCodesCommand}"
+                                Content="⚙️"
+                                ToolTip="إدارة الأكواد"
+                                Width="40"
+                                Height="40"
+                                Margin="5,0,0,0"
+                                Background="#E0E0E0"
+                                BorderBrush="#BDBDBD"
+                                Visibility="{Binding IsAdmin, Converter={StaticResource BooleanToVisibilityConverter}}">
+                             <Button.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="5"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+                    </Grid>
 
                     <!-- Row 3: From Entity -->
                     <TextBlock Text="وارد من جهة" 
@@ -76,6 +105,8 @@
                              Height="40"
                              Padding="10"
                              FontSize="14"
+                             IsReadOnly="True"
+                             Background="#F5F5F5"
                              Margin="0,0,0,20"/>
 
                     <!-- Row 4: From Engineer -->
@@ -88,6 +119,8 @@
                              Height="40"
                              Padding="10"
                              FontSize="14"
+                             IsReadOnly="True"
+                             Background="#F5F5F5"
                              Margin="0,0,0,20"/>
 
                     <!-- Row 5: Subject -->
@@ -114,18 +147,6 @@
                               Height="40"
                               FontSize="14"
                               Margin="0,0,0,20"/>
-
-                    <!-- Row 7: Attachment URL -->
-                    <TextBlock Text="رابط المرفقات" 
-                               FontSize="14" 
-                               FontWeight="Bold" 
-                               Foreground="#333"
-                               Margin="0,0,0,5"/>
-                    <TextBox Text="{Binding AttachmentUrl, UpdateSourceTrigger=PropertyChanged}"
-                             Height="40"
-                             Padding="10"
-                             FontSize="14"
-                             Margin="0,0,0,20"/>
 
                     <!-- Row 8: Inbound Date -->
                     <TextBlock Text="وارد بتاريخ *" 

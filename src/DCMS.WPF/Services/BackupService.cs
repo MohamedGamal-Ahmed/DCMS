@@ -8,6 +8,7 @@ public class BackupService
 {
     private readonly IConfiguration _configuration;
     private readonly string _backupDirectory;
+    private const int DaysToKeepBackups = 10; // Keep backups for 10 days
 
     public BackupService(IConfiguration configuration)
     {
@@ -304,6 +305,95 @@ public class BackupService
             }
         }
         return null;
+    }
+
+    /// <summary>
+    /// Checks if a backup was already created today
+    /// </summary>
+    public bool ShouldCreateDailyBackup()
+    {
+        if (!Directory.Exists(_backupDirectory))
+            return true;
+
+        var today = DateTime.Today;
+        var todayPattern = $"DCMS_Backup_{today:yyyyMMdd}_*.sql";
+        var todayBackups = Directory.GetFiles(_backupDirectory, todayPattern);
+        
+        return todayBackups.Length == 0;
+    }
+
+    /// <summary>
+    /// Creates an automatic daily backup (silently, no UI feedback)
+    /// </summary>
+    public async Task<string?> CreateAutoBackupAsync()
+    {
+        try
+        {
+            if (!ShouldCreateDailyBackup())
+            {
+                Debug.WriteLine("Auto-backup skipped: backup already exists for today");
+                return null;
+            }
+
+            var backupPath = await CreateBackupAsync();
+            Debug.WriteLine($"Auto-backup created: {backupPath}");
+            
+            // Cleanup old backups after successful backup
+            CleanupOldBackups();
+            
+            return backupPath;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Auto-backup failed: {ex.Message}");
+            return null;
+        }
+    }
+
+    private const int MaxBackupsToKeep = 10; // Keep last 10 backups
+
+    // ... (constructor remains same)
+
+    // ... (other methods remain same)
+
+    /// <summary>
+    /// Removes backups exceeding MaxBackupsToKeep (keeps only the newest 10)
+    /// </summary>
+    public void CleanupOldBackups()
+    {
+        try
+        {
+            if (!Directory.Exists(_backupDirectory))
+                return;
+
+            var files = Directory.GetFiles(_backupDirectory, "*.sql")
+                .Select(f => new FileInfo(f))
+                .OrderByDescending(f => f.CreationTime)
+                .ToList();
+
+            if (files.Count > MaxBackupsToKeep)
+            {
+                var filesToDelete = files.Skip(MaxBackupsToKeep).ToList();
+                foreach (var file in filesToDelete)
+                {
+                    try
+                    {
+                        file.Delete();
+                        Debug.WriteLine($"Deleted old backup: {file.Name}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"Failed to delete {file.Name}: {ex.Message}");
+                    }
+                }
+                
+               Debug.WriteLine($"Cleanup complete: deleted {filesToDelete.Count} old backups");
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Backup cleanup failed: {ex.Message}");
+        }
     }
 }
 

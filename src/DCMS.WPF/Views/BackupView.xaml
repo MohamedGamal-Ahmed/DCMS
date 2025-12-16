@@ -36,12 +36,29 @@
                 <DropShadowEffect Color="#E0E0E0" BlurRadius="8" ShadowDepth="2" Opacity="0.3"/>
             </Border.Effect>
             <StackPanel Orientation="Horizontal">
-                <Button Command="{Binding CreateBackupCommand}" 
-                        Content="➕ إنشاء نسخة احتياطية جديدة" 
-                        Background="#2196F3" Foreground="White" 
+
+
+                <Button Command="{Binding ExportJsonCommand}" 
+                        Content="📤 تصدير JSON" 
+                        Background="#4CAF50" Foreground="White" 
                         Padding="20,10" Margin="0,0,10,0"
                         FontSize="14" FontWeight="SemiBold"
-                        BorderThickness="0" Cursor="Hand">
+                        BorderThickness="0" Cursor="Hand"
+                        ToolTip="تصدير جميع البيانات إلى ملف JSON">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="6"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+
+                <Button Command="{Binding ImportJsonCommand}" 
+                        Content="📥 استيراد JSON" 
+                        Background="#FF5722" Foreground="White" 
+                        Padding="20,10" Margin="0,0,10,0"
+                        FontSize="14" FontWeight="SemiBold"
+                        BorderThickness="0" Cursor="Hand"
+                        ToolTip="استيراد البيانات من ملف JSON">
                     <Button.Resources>
                         <Style TargetType="Border">
                             <Setter Property="CornerRadius" Value="6"/>

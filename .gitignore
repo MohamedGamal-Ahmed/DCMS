@@ -1,0 +1,59 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio files
+.vs/
+*.user
+*.suo
+*.cache
+*.vspscc
+*.vssscc
+
+# Publish output
+publish/
+
+# NuGet packages
+*.nupkg
+packages/
+
+# Build outputs
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.meta
+*.obj
+*.iobj
+*.pch
+*.ipch
+
+# Compiled files
+*.com
+*.class
+
+# Archives
+*.zip
+*.7z
+*.rar
+*.tar
+*.gz
+
+# OS generated files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+
+# Rider IDE
+.idea/
+
+# User settings
+appsettings.Development.json
+
+# Backup files
+*.bak
+*.backup
+*.tmp
+*_backup

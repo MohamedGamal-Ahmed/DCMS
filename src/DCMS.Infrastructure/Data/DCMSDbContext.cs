@@ -25,6 +25,7 @@ public class DCMSDbContext : DbContext
     public DbSet<Engineer> Engineers { get; set; }
     public DbSet<InboundResponsibleEngineer> InboundResponsibleEngineers { get; set; }
     public DbSet<InboundTransfer> InboundTransfers { get; set; }
+    public DbSet<InboundCode> InboundCodes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -377,5 +378,20 @@ public class DCMSDbContext : DbContext
                 .HasForeignKey(e => e.EngineerId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        // Configure InboundCode
+        modelBuilder.Entity<InboundCode>(entity =>
+        {
+            entity.ToTable("inbound_codes");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Code).HasColumnName("code").HasMaxLength(50).IsRequired();
+            entity.Property(e => e.EntityName).HasColumnName("entity_name").HasMaxLength(255);
+            entity.Property(e => e.EngineerName).HasColumnName("engineer_name").HasMaxLength(255);
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+            entity.HasIndex(e => e.Code).IsUnique();
+        });
+
     }
 }

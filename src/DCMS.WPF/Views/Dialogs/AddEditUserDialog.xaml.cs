@@ -44,7 +44,7 @@ public partial class AddEditUserDialog : Window
             SelectedRole = _user.Role;
             UserIsActive = _user.IsActive;
 
-            txtPassword.Visibility = Visibility.Collapsed;
+            chkChangePassword.Visibility = Visibility.Visible;
             lblPassword.Visibility = Visibility.Collapsed;
         }
         else
@@ -76,7 +76,7 @@ public partial class AddEditUserDialog : Window
             return;
         }
 
-        if (_user == null && string.IsNullOrWhiteSpace(txtPassword.Password))
+        if ((_user == null || chkChangePassword.IsChecked == true) && string.IsNullOrWhiteSpace(txtPassword.Password))
         {
             MessageBox.Show("كلمة المرور مطلوبة", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
@@ -114,6 +114,10 @@ public partial class AddEditUserDialog : Window
                     dbUser.Email = string.IsNullOrWhiteSpace(txtEmail.Text) ? null : txtEmail.Text.Trim();
                     dbUser.Role = (UserRole)cmbRole.SelectedValue;
                     dbUser.IsActive = chkIsActive.IsChecked ?? true;
+                    if (chkChangePassword.IsChecked == true)
+                    {
+                        dbUser.PasswordHash = HashPassword(txtPassword.Password);
+                    }
                     dbUser.UpdatedAt = DateTime.UtcNow;
                 }
             }
@@ -132,6 +136,14 @@ public partial class AddEditUserDialog : Window
     {
         DialogResult = false;
         Close();
+    }
+
+    private void ChkChangePassword_CheckedChanged(object sender, RoutedEventArgs e)
+    {
+        if (lblPassword != null)
+        {
+            lblPassword.Visibility = chkChangePassword.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        }
     }
 
     private string HashPassword(string password)

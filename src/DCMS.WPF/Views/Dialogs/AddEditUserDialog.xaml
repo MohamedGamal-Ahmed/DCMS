@@ -53,6 +53,16 @@
                          Height="42"/>
             </StackPanel>
 
+            <!-- Change Password Checkbox -->
+            <CheckBox x:Name="chkChangePassword" 
+                      Content="تغيير كلمة المرور" 
+                      FontSize="14" 
+                      FontWeight="SemiBold"
+                      Margin="0,0,0,15"
+                      Checked="ChkChangePassword_CheckedChanged"
+                      Unchecked="ChkChangePassword_CheckedChanged"
+                      Visibility="Collapsed"/>
+
             <!-- Password -->
             <StackPanel x:Name="lblPassword" Margin="0,0,0,15">
                 <TextBlock Text="كلمة المرور *" FontWeight="SemiBold" Margin="0,0,0,5"/>

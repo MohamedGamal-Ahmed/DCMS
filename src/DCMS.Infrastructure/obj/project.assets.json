@@ -685,7 +685,7 @@
           "buildTransitive/net8.0/_._": {}
         }
       },
-      "Microsoft.NET.ILLink.Tasks/8.0.15": {
+      "Microsoft.NET.ILLink.Tasks/8.0.22": {
         "type": "package",
         "build": {
           "build/Microsoft.NET.ILLink.Tasks.props": {}
@@ -1715,7 +1715,7 @@
           "buildTransitive/net8.0/_._": {}
         }
       },
-      "Microsoft.NET.ILLink.Tasks/8.0.15": {
+      "Microsoft.NET.ILLink.Tasks/8.0.22": {
         "type": "package",
         "build": {
           "build/Microsoft.NET.ILLink.Tasks.props": {}
@@ -3148,10 +3148,10 @@
         "useSharedDesignerContext.txt"
       ]
     },
-    "Microsoft.NET.ILLink.Tasks/8.0.15": {
-      "sha512": "s4eXlcRGyHeCgFUGQnhq0e/SCHBPp0jOHgMqZg3fQ2OCHJSm1aOUhI6RFWuVIcEb9ig2WgI2kWukk8wu72EbUQ==",
+    "Microsoft.NET.ILLink.Tasks/8.0.22": {
+      "sha512": "MhcMithKEiyyNkD2ZfbDZPmcOdi0GheGfg8saEIIEfD/fol3iHmcV8TsZkD4ZYz5gdUuoX4YtlVySUU7Sxl9SQ==",
       "type": "package",
-      "path": "microsoft.net.illink.tasks/8.0.15",
+      "path": "microsoft.net.illink.tasks/8.0.22",
       "hasTools": true,
       "files": [
         ".nupkg.metadata",
@@ -3165,7 +3165,7 @@
         "build/Microsoft.NET.ILLink.Analyzers.props",
         "build/Microsoft.NET.ILLink.Tasks.props",
         "build/Microsoft.NET.ILLink.targets",
-        "microsoft.net.illink.tasks.8.0.15.nupkg.sha512",
+        "microsoft.net.illink.tasks.8.0.22.nupkg.sha512",
         "microsoft.net.illink.tasks.nuspec",
         "tools/net472/ILLink.Tasks.dll",
         "tools/net472/ILLink.Tasks.dll.config",
@@ -3696,24 +3696,24 @@
       "Microsoft.EntityFrameworkCore.Design >= 8.0.0",
       "Microsoft.Extensions.Configuration.FileExtensions >= 10.0.0",
       "Microsoft.Extensions.Configuration.Json >= 10.0.0",
-      "Microsoft.NET.ILLink.Tasks >= 8.0.15",
+      "Microsoft.NET.ILLink.Tasks >= 8.0.22",
       "Npgsql.EntityFrameworkCore.PostgreSQL >= 8.0.0"
     ]
   },
   "packageFolders": {
-    "C:\\Users\\Mgama\\.nuget\\packages\\": {}
+    "C:\\Users\\Mr-Mohamed\\.nuget\\packages\\": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "D:\\M.Gamal\\Learn\\تجارب\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj",
+      "projectUniqueName": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj",
       "projectName": "DCMS.Infrastructure",
-      "projectPath": "D:\\M.Gamal\\Learn\\تجارب\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj",
-      "packagesPath": "C:\\Users\\Mgama\\.nuget\\packages\\",
-      "outputPath": "D:\\M.Gamal\\Learn\\تجارب\\DCMS\\src\\DCMS.Infrastructure\\obj\\",
+      "projectPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj",
+      "packagesPath": "C:\\Users\\Mr-Mohamed\\.nuget\\packages\\",
+      "outputPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Infrastructure\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "C:\\Users\\Mgama\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "C:\\Users\\Mr-Mohamed\\AppData\\Roaming\\NuGet\\NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net8.0"
@@ -3725,11 +3725,11 @@
         "net8.0": {
           "targetAlias": "net8.0",
           "projectReferences": {
-            "D:\\M.Gamal\\Learn\\تجارب\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj": {
-              "projectPath": "D:\\M.Gamal\\Learn\\تجارب\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj"
+            "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj": {
+              "projectPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj"
             },
-            "D:\\M.Gamal\\Learn\\تجارب\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj": {
-              "projectPath": "D:\\M.Gamal\\Learn\\تجارب\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj"
+            "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj": {
+              "projectPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj"
             }
           }
         }
@@ -3766,7 +3766,7 @@
           "Microsoft.NET.ILLink.Tasks": {
             "suppressParent": "All",
             "target": "Package",
-            "version": "[8.0.15, )",
+            "version": "[8.0.22, )",
             "autoReferenced": true
           },
           "Npgsql.EntityFrameworkCore.PostgreSQL": {
@@ -3788,15 +3788,15 @@
         "downloadDependencies": [
           {
             "name": "Microsoft.AspNetCore.App.Runtime.win-x64",
-            "version": "[8.0.15, 8.0.15]"
+            "version": "[8.0.22, 8.0.22]"
           },
           {
             "name": "Microsoft.NETCore.App.Runtime.win-x64",
-            "version": "[8.0.15, 8.0.15]"
+            "version": "[8.0.22, 8.0.22]"
           },
           {
             "name": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
-            "version": "[8.0.15, 8.0.15]"
+            "version": "[8.0.22, 8.0.22]"
           }
         ],
         "frameworkReferences": {
@@ -3804,7 +3804,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.408/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.416/PortableRuntimeIdentifierGraph.json"
       }
     },
     "runtimes": {

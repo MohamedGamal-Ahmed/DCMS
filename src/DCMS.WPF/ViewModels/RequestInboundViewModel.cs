@@ -8,6 +8,7 @@ using DCMS.WPF.Helpers;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DCMS.WPF.ViewModels;
 
@@ -15,6 +16,9 @@ public class RequestInboundViewModel : ViewModelBase
 {
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
     private readonly Services.NotificationService _notificationService;
+    private readonly Services.NumberingService _numberingService;
+    private readonly Services.CodeLookupService _codeLookupService;
+    private readonly Services.CurrentUserService _currentUserService;
     private string _subjectNumber = string.Empty;
     private string _code = string.Empty;
     private string _subject = string.Empty;
@@ -26,18 +30,48 @@ public class RequestInboundViewModel : ViewModelBase
     private string _reply = string.Empty;
     private bool _isSaving;
 
-    public RequestInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, Services.NotificationService notificationService)
+    private readonly IServiceProvider _serviceProvider;
+
+    public RequestInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, Services.NotificationService notificationService, Services.NumberingService numberingService, Services.CodeLookupService codeLookupService, Services.CurrentUserService currentUserService, IServiceProvider serviceProvider)
     {
         _contextFactory = contextFactory;
         _notificationService = notificationService;
+        _numberingService = numberingService;
+        _codeLookupService = codeLookupService;
+        _currentUserService = currentUserService;
+        _serviceProvider = serviceProvider;
+
         SaveCommand = new RelayCommand(ExecuteSave, CanExecuteSave);
         ClearCommand = new RelayCommand(ExecuteClear);
+        ManageCodesCommand = new RelayCommand(ExecuteManageCodes);
         
         // Initialize collections
         ResponsibleEngineers = new ObservableCollection<string>(EngineerLists.ResponsibleEngineers);
         
         // Generate next subject number on load
         LoadNextSubjectNumber();
+    }
+
+    // Code Lookup Integration
+    public ObservableCollection<Services.CodeEntry> AvailableCodes => _codeLookupService.AvailableCodes;
+    
+    private Services.CodeEntry? _selectedCodeEntry;
+    public Services.CodeEntry? SelectedCodeEntry
+    {
+        get => _selectedCodeEntry;
+        set
+        {
+            if (SetProperty(ref _selectedCodeEntry, value))
+            {
+                if (value != null)
+                {
+                    // Auto-fill logic
+                    Code = value.Code;
+                    FromEntity = value.Entity;
+                    FromEngineer = value.Engineer;
+                }
+            }
+        }
     }
 
     public ObservableCollection<string> ResponsibleEngineers { get; set; }
@@ -51,7 +85,7 @@ public class RequestInboundViewModel : ViewModelBase
     public string Code
     {
         get => _code;
-        set => SetProperty(ref _code, value);
+        set => SetProperty(ref _code, value?.ToUpperInvariant() ?? string.Empty);
     }
 
     public string Subject
@@ -104,36 +138,20 @@ public class RequestInboundViewModel : ViewModelBase
 
     public ICommand SaveCommand { get; }
     public ICommand ClearCommand { get; }
+    public ICommand ManageCodesCommand { get; }
 
-    private async void LoadNextSubjectNumber()
+    public bool IsAdmin => _currentUserService.CurrentUser?.Role == UserRole.Admin;
+
+    private void ExecuteManageCodes(object? parameter)
     {
-        try
-        {
-            using var context = await _contextFactory.CreateDbContextAsync();
-            // Get all SubjectNumbers starting with "REQ-"
-            var subjectNumbers = await context.Inbounds
-                .Where(i => i.SubjectNumber.StartsWith("REQ-"))
-                .Select(i => i.SubjectNumber)
-                .ToListAsync();
+        var viewModel = _serviceProvider.GetRequiredService<ViewModels.CodesManagerViewModel>();
+        var view = new Views.CodesManagerView { DataContext = viewModel };
+        view.ShowDialog();
+    }
 
-            int maxNumber = 0;
-            foreach (var sn in subjectNumbers)
-            {
-                // Parse "REQ-XXXX"
-                if (sn.Length > 4 && int.TryParse(sn.Substring(4), out int num))
-                {
-                    if (num > maxNumber) maxNumber = num;
-                }
-            }
-
-            SubjectNumber = $"REQ-{(maxNumber + 1):D4}";
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"خطأ في تحميل الرقم التلقائي: {ex.Message}", "خطأ",
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            SubjectNumber = "REQ-0001";
-        }
+    private void LoadNextSubjectNumber()
+    {
+        SubjectNumber = "تلقائي";
     }
 
     private bool CanExecuteSave(object? parameter)
@@ -149,9 +167,13 @@ public class RequestInboundViewModel : ViewModelBase
 
         try
         {
+            // Generate number on save
+            var generatedNumber = await _numberingService.GenerateNextInboundNumberAsync();
+            SubjectNumber = generatedNumber;
+
             var inbound = new Inbound
             {
-                SubjectNumber = SubjectNumber,
+                SubjectNumber = generatedNumber,
                 Code = Code,
                 Subject = Subject,
                 FromEntity = FromEntity,
@@ -162,8 +184,8 @@ public class RequestInboundViewModel : ViewModelBase
                 Status = CorrespondenceStatus.InProgress,
                 AttachmentUrl = AttachmentUrl,
                 Reply = Reply,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
+                // Notes removed
+                // CreatedByUserId removed
             };
 
             using var context = await _contextFactory.CreateDbContextAsync();
@@ -173,7 +195,7 @@ public class RequestInboundViewModel : ViewModelBase
             // Add notification
             await _notificationService.AddNotification($"تم إضافة طلب/شكوى جديدة: {inbound.Subject}", inbound.Id.ToString(), Domain.Enums.NotificationType.Success);
 
-            MessageBox.Show("تم حفظ الطلب/الشكوى بنجاح!", "نجاح", 
+            MessageBox.Show($"تم حفظ الطلب/الشكوى بنجاح!\nرقم الوارد: {generatedNumber}", "نجاح", 
                 MessageBoxButton.OK, MessageBoxImage.Information);
 
             ExecuteClear(null);

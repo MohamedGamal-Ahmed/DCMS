@@ -45,6 +45,23 @@
                             <TextBlock Grid.Column="1" Text="{Binding Date, StringFormat='dd/MM/yyyy HH:mm'}" Foreground="#999" FontSize="12"/>
                         </Grid>
                         <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Foreground="#666"/>
+                        
+                        <!-- Attachment Button -->
+                        <Button Command="{Binding DataContext.OpenTimelineAttachmentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}"
+                                Visibility="{Binding HasAttachment, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                HorizontalAlignment="Left" Margin="0,10,0,0"
+                                Background="Transparent" BorderBrush="#2196F3" BorderThickness="1" Padding="10,5" Cursor="Hand">
+                            <Button.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="4"/>
+                                </Style>
+                            </Button.Resources>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="📎" Margin="0,0,5,0"/>
+                                <TextBlock Text="عرض المرفق" Foreground="#2196F3"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Border>
             </Grid>
@@ -136,38 +153,74 @@
                         <StackPanel>
                             <TextBlock Text="المرفقات" FontSize="16" FontWeight="Bold" Foreground="#2196F3" Margin="0,0,0,15"/>
                             
-                            <Button Command="{Binding OpenAttachmentCommand}" 
-                                    HorizontalAlignment="Left"
-                                    Background="Transparent" BorderThickness="1" BorderBrush="#2196F3" 
-                                    Padding="15,8" Cursor="Hand">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="📎" Margin="0,0,10,0"/>
-                                    <TextBlock Text="عرض المرفق" Foreground="#2196F3"/>
-                                </StackPanel>
-                                <Button.Style>
-                                    <Style TargetType="Button">
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="Button">
-                                                    <Border Background="{TemplateBinding Background}" 
-                                                            BorderBrush="{TemplateBinding BorderBrush}" 
-                                                            BorderThickness="{TemplateBinding BorderThickness}" 
-                                                            CornerRadius="4">
-                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                    </Border>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                        <Style.Triggers>
-                                            <Trigger Property="IsEnabled" Value="False">
-                                                <Setter Property="Opacity" Value="0.5"/>
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <TextBlock Text="لا يوجد مرفقات" Foreground="#999" Margin="0,10,0,0" 
-                                       Visibility="{Binding Inbound.AttachmentUrl, Converter={StaticResource BooleanToVisibilityConverter}, ConverterParameter=Inverse}"/>
+                            <!-- Original Attachment -->
+                            <Border BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    
+                                    <TextBlock Text="📎 مرفق الوارد الأصلي:" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Column="1" Text="{Binding OriginalAttachmentUrl, UpdateSourceTrigger=PropertyChanged}" 
+                                             Padding="8,5" BorderBrush="#CCC" BorderThickness="1" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
+                                    <Button Grid.Column="2" Command="{Binding SaveOriginalAttachmentCommand}" Content="💾 حفظ"
+                                            Margin="10,0,0,0" Padding="15,5" Background="#4CAF50" Foreground="White" BorderThickness="0" Cursor="Hand">
+                                        <Button.Resources>
+                                            <Style TargetType="Border">
+                                                <Setter Property="CornerRadius" Value="4"/>
+                                            </Style>
+                                        </Button.Resources>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <!-- Transfer Attachment -->
+                            <Border BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,0,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    
+                                    <TextBlock Text="📎 مرفق التأشيرة/التحويل:" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Column="1" Text="{Binding TransferAttachmentUrl, UpdateSourceTrigger=PropertyChanged}" 
+                                             Padding="8,5" BorderBrush="#CCC" BorderThickness="1" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
+                                    <Button Grid.Column="2" Command="{Binding SaveTransferAttachmentCommand}" Content="💾 حفظ"
+                                            Margin="10,0,0,0" Padding="15,5" Background="#4CAF50" Foreground="White" BorderThickness="0" Cursor="Hand">
+                                        <Button.Resources>
+                                            <Style TargetType="Border">
+                                                <Setter Property="CornerRadius" Value="4"/>
+                                            </Style>
+                                        </Button.Resources>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <!-- Response Attachment -->
+                            <Border BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Padding="10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    
+                                    <TextBlock Text="📎 مرفق الرد:" FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Column="1" Text="{Binding ResponseAttachmentUrl, UpdateSourceTrigger=PropertyChanged}" 
+                                             Padding="8,5" BorderBrush="#CCC" BorderThickness="1" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
+                                    <Button Grid.Column="2" Command="{Binding SaveResponseAttachmentCommand}" Content="💾 حفظ"
+                                            Margin="10,0,0,0" Padding="15,5" Background="#4CAF50" Foreground="White" BorderThickness="0" Cursor="Hand">
+                                        <Button.Resources>
+                                            <Style TargetType="Border">
+                                                <Setter Property="CornerRadius" Value="4"/>
+                                            </Style>
+                                        </Button.Resources>
+                                    </Button>
+                                </Grid>
+                            </Border>
                         </StackPanel>
                     </Border>
                 </StackPanel>

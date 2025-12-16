@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using DCMS.Domain.Entities;
@@ -18,6 +19,10 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     private readonly NotificationService _notificationService;
     private readonly Services.CurrentUserService _currentUserService;
     private readonly Services.ExcelExportService _excelExportService;
+    private readonly Services.NumberingService _numberingService;
+
+    private readonly Services.ReportingService _reportingService;
+    private readonly Services.RecentItemsService _recentItemsService;
     private ObservableCollection<object> _searchResults;
     private object? _selectedRecord;
     private string _searchQuery = string.Empty;
@@ -34,16 +39,30 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     private System.Windows.Controls.ComboBoxItem? _selectedContractType;
     private string _searchTransferredTo = string.Empty;
     private ObservableCollection<Engineer> _availableEngineers;
+    private ObservableCollection<int> _availableYears;
+    private int _selectedYear;
 
-    public SearchAndFollowUpViewModel(IDbContextFactory<DCMSDbContext> contextFactory, IServiceProvider serviceProvider, NotificationService notificationService, Services.CurrentUserService currentUserService, Services.ExcelExportService excelExportService)
+    // Pagination fields
+    private int _currentPage = 1;
+    private int _pageSize = 50;
+    private int _totalPages = 1;
+    private int _totalRecords = 0;
+    private string _errorMessage = string.Empty;
+
+    public SearchAndFollowUpViewModel(IDbContextFactory<DCMSDbContext> contextFactory, IServiceProvider serviceProvider, NotificationService notificationService, Services.CurrentUserService currentUserService, Services.ExcelExportService excelExportService, Services.NumberingService numberingService, Services.RecentItemsService recentItemsService)
     {
         _contextFactory = contextFactory;
         _serviceProvider = serviceProvider;
         _notificationService = notificationService;
         _currentUserService = currentUserService;
         _excelExportService = excelExportService;
+        _numberingService = numberingService;
+        _recentItemsService = recentItemsService;
+        _reportingService = serviceProvider.GetService(typeof(Services.ReportingService)) as Services.ReportingService ?? new Services.ReportingService();
         _searchResults = new ObservableCollection<object>();
         _availableEngineers = new ObservableCollection<Engineer>();
+        _availableYears = new ObservableCollection<int>();
+        _selectedYear = DateTime.Now.Year; // Default to current year
         
         SearchCommand = new RelayCommand(async (p) => await ExecuteSearch(p));
         ClearFiltersCommand = new RelayCommand(ExecuteClearFilters);
@@ -51,7 +70,13 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         SaveResponseCommand = new RelayCommand(ExecuteSaveResponse);
         EditCommand = new RelayCommand(ExecuteEdit);
         ViewDetailsCommand = new RelayCommand(ExecuteViewDetails);
-        ExportCommand = new RelayCommand(_ => ExportToExcel());
+        ExportCommand = new RelayCommand(_ => ExportToPdf());
+
+        // Pagination commands
+        NextPageCommand = new RelayCommand(_ => GoToNextPage(), _ => CurrentPage < TotalPages);
+        PreviousPageCommand = new RelayCommand(_ => GoToPreviousPage(), _ => CurrentPage > 1);
+        FirstPageCommand = new RelayCommand(_ => GoToFirstPage(), _ => CurrentPage > 1);
+        LastPageCommand = new RelayCommand(_ => GoToLastPage(), _ => CurrentPage < TotalPages);
 
         // Load initial data asynchronously
         _ = Task.Run(async () => 
@@ -59,6 +84,7 @@ public class SearchAndFollowUpViewModel : ViewModelBase
             try 
             {
                 await LoadEngineers();
+                await LoadYears();
                 await ExecuteSearch(null);
             }
             catch (Exception ex)
@@ -177,6 +203,22 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         set => SetProperty(ref _availableEngineers, value);
     }
 
+    public ObservableCollection<int> AvailableYears
+    {
+        get => _availableYears;
+        set => SetProperty(ref _availableYears, value);
+    }
+
+    public int SelectedYear
+    {
+        get => _selectedYear;
+        set
+        {
+            if (SetProperty(ref _selectedYear, value))
+                _ = ExecuteSearch(null); // Auto-search when year changes
+        }
+    }
+
     public ICommand SearchCommand { get; }
     public ICommand ClearFiltersCommand { get; }
     public ICommand UpdateStatusCommand { get; }
@@ -185,11 +227,93 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     public ICommand ViewDetailsCommand { get; }
     public ICommand ExportCommand { get; }
 
+    // Pagination Commands
+    public ICommand NextPageCommand { get; }
+    public ICommand PreviousPageCommand { get; }
+    public ICommand FirstPageCommand { get; }
+    public ICommand LastPageCommand { get; }
+
+    // Pagination Properties
+    public int CurrentPage
+    {
+        get => _currentPage;
+        set => SetProperty(ref _currentPage, value);
+    }
+
+    public int PageSize
+    {
+        get => _pageSize;
+        set
+        {
+            if (SetProperty(ref _pageSize, value))
+            {
+                CurrentPage = 1;
+                _ = ExecuteSearch(null);
+            }
+        }
+    }
+
+    public int TotalPages
+    {
+        get => _totalPages;
+        set => SetProperty(ref _totalPages, value);
+    }
+
+    public int TotalRecords
+    {
+        get => _totalRecords;
+        set => SetProperty(ref _totalRecords, value);
+    }
+
+    public string ErrorMessage
+    {
+        get => _errorMessage;
+        set => SetProperty(ref _errorMessage, value);
+    }
+
+    public string PaginationInfo => $"صفحة {CurrentPage} من {TotalPages} (إجمالي: {TotalRecords} سجل)";
+
+    private void GoToNextPage()
+    {
+        if (CurrentPage < TotalPages)
+        {
+            CurrentPage++;
+            _ = ExecuteSearch(null);
+        }
+    }
+
+    private void GoToPreviousPage()
+    {
+        if (CurrentPage > 1)
+        {
+            CurrentPage--;
+            _ = ExecuteSearch(null);
+        }
+    }
+
+    private void GoToFirstPage()
+    {
+        if (CurrentPage != 1)
+        {
+            CurrentPage = 1;
+            _ = ExecuteSearch(null);
+        }
+    }
+
+    private void GoToLastPage()
+    {
+        if (CurrentPage != TotalPages)
+        {
+            CurrentPage = TotalPages;
+            _ = ExecuteSearch(null);
+        }
+    }
+
     private void ExecuteEdit(object? parameter)
     {
         if (parameter is Inbound inbound)
         {
-            var editVm = new EditFollowUpViewModel(_contextFactory, _notificationService, inbound);
+            var editVm = new EditFollowUpViewModel(_contextFactory, _notificationService, _currentUserService, inbound);
             var editDialog = new EditFollowUpDialog(editVm);
             
             editVm.RequestClose += () => 
@@ -210,18 +334,24 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     {
         if (parameter is Inbound inbound)
         {
-            var detailsVm = new InboundDetailsViewModel(_contextFactory, _serviceProvider, _notificationService, _currentUserService.CurrentUser, inbound);
+            var detailsVm = new InboundDetailsViewModel(_contextFactory, _serviceProvider, _notificationService, _currentUserService, _currentUserService.CurrentUser, inbound);
             var detailsView = new InboundDetailsView();
             detailsView.DataContext = detailsVm;
             
             detailsVm.RequestClose += () => detailsView.Close();
 
             detailsView.ShowDialog();
+            
+            // Add to Recent Items
+            _recentItemsService.AddToRecent(inbound.Id.ToString(), inbound.Subject, Services.RecentItemType.Inbound);
         }
         else if (parameter is Outbound outbound)
         {
             MessageBox.Show($"تفاصيل المراسلة الصادرة:\nرقم الموضوع: {outbound.SubjectNumber}\nالموضوع: {outbound.Subject}\nإلى: {outbound.ToEntity}", 
                 "تفاصيل الصادر", MessageBoxButton.OK, MessageBoxImage.Information);
+                
+            // Add to Recent Items
+            _recentItemsService.AddToRecent(outbound.Id.ToString(), outbound.Subject, Services.RecentItemType.Outbound);
         }
     }
 
@@ -254,10 +384,36 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         }
     }
 
+    private async Task LoadYears()
+    {
+        try
+        {
+            var years = await _numberingService.GetAvailableYearsAsync();
+
+            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+            {
+                AvailableYears.Clear();
+                // Add "جميع السنوات" option as 0
+                AvailableYears.Add(0);
+                foreach (var year in years)
+                {
+                    AvailableYears.Add(year);
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                MessageBox.Show($"خطأ في تحميل السنوات: {ex.Message}", "خطأ", 
+                    MessageBoxButton.OK, MessageBoxImage.Error));
+        }
+    }
+
     private async Task ExecuteSearch(object? parameter)
     {
         if (IsBusy) return;
         IsBusy = true;
+        ErrorMessage = string.Empty;
 
         try
         {
@@ -266,8 +422,8 @@ public class SearchAndFollowUpViewModel : ViewModelBase
             // Check if Outbound is selected
             if (_selectedRecordType == SearchRecordType.Outbound)
             {
-                // Search in Outbound table
-                var query = context.Outbounds.AsQueryable();
+                // Search in Outbound table with AsNoTracking for performance
+                var query = context.Outbounds.AsNoTracking().AsQueryable();
 
                 // Apply filters
                 if (!string.IsNullOrWhiteSpace(SearchCode))
@@ -302,6 +458,12 @@ public class SearchAndFollowUpViewModel : ViewModelBase
                     query = query.Where(o => o.OutboundDate <= end);
                 }
 
+                // Year Filter (0 = All years, otherwise filter by selected year)
+                if (SelectedYear > 0)
+                {
+                    query = query.Where(o => o.OutboundDate.Year == SelectedYear);
+                }
+
                 // General Search
                 if (!string.IsNullOrWhiteSpace(SearchQuery))
                 {
@@ -312,29 +474,43 @@ public class SearchAndFollowUpViewModel : ViewModelBase
                         (o.ResponsibleEngineer ?? "").Contains(SearchQuery));
                 }
 
-                var results = await query.OrderByDescending(o => o.OutboundDate).ToListAsync();
+                // Get total count for pagination
+                var totalCount = await query.CountAsync();
+                var results = await query
+                    .OrderByDescending(o => o.OutboundDate)
+                    .Skip((CurrentPage - 1) * PageSize)
+                    .Take(PageSize)
+                    .ToListAsync();
                 
                 System.Windows.Application.Current.Dispatcher.Invoke(() =>
                 {
+                    TotalRecords = totalCount;
+                    TotalPages = (int)Math.Ceiling((double)totalCount / PageSize);
+                    if (TotalPages == 0) TotalPages = 1;
+                    OnPropertyChanged(nameof(PaginationInfo));
                     SearchResults = new ObservableCollection<object>(results);
                 });
             }
-            else if (_selectedRecordType.HasValue)
+            else
             {
-                // Search in Inbound table
-                var inboundCategory = ConvertToInboundCategory(_selectedRecordType.Value);
-                
+                // Inbound Search (Both Specific Type and All Types)
+                // Use AsNoTracking for performance
                 var query = context.Inbounds
+                    .AsNoTracking()
                     .Include(i => i.Transfers)
                     .ThenInclude(t => t.Engineer)
                     .Include(i => i.ResponsibleEngineers)
                     .ThenInclude(r => r.Engineer)
                     .AsQueryable();
 
-                // Filter by Category
-                query = query.Where(i => i.Category == inboundCategory);
+                // 1. Apply Category Filter if selected
+                if (_selectedRecordType.HasValue)
+                {
+                    var inboundCategory = ConvertToInboundCategory(_selectedRecordType.Value);
+                    query = query.Where(i => i.Category == inboundCategory);
+                }
 
-                // Dynamic Filters based on Category
+                // 2. Apply Dynamic Filters (Common for all Inbounds)
                 if (!string.IsNullOrWhiteSpace(SearchCode))
                 {
                     query = query.Where(i => (i.Code ?? "").Contains(SearchCode));
@@ -373,18 +549,39 @@ public class SearchAndFollowUpViewModel : ViewModelBase
                         ));
                 }
 
+                // Status Filter
+                if (SelectedStatus.HasValue)
+                {
+                    query = query.Where(i => i.Status == SelectedStatus.Value);
+                }
+
+                // Year Filter (0 = All years, otherwise filter by selected year)
+                if (SelectedYear > 0)
+                {
+                    query = query.Where(i => i.InboundDate.Year == SelectedYear);
+                }
+
                 // General Search
                 if (!string.IsNullOrWhiteSpace(SearchQuery))
                 {
                     query = query.Where(i => 
                         i.Subject.Contains(SearchQuery) || 
                         (i.Code ?? "").Contains(SearchQuery) ||
-                        (i.FromEntity ?? "").Contains(SearchQuery));
+                        (i.FromEntity ?? "").Contains(SearchQuery) ||
+                        i.SubjectNumber.Contains(SearchQuery));
                 }
 
-                var results = await query.OrderBy(i => i.InboundDate).ToListAsync();
+                // Get total count for pagination
+                var totalCount = await query.CountAsync();
+                
+                // Fetch Results
+                var results = await query
+                    .OrderByDescending(i => i.InboundDate) // Default sort by newest
+                    .Skip((CurrentPage - 1) * PageSize)
+                    .Take(PageSize)
+                    .ToListAsync();
 
-                // Populate display fields from collections
+                // Populate display fields from collections (Helper logic)
                 foreach (var item in results)
                 {
                     // Populate TransferredTo if empty
@@ -411,71 +608,21 @@ public class SearchAndFollowUpViewModel : ViewModelBase
                 
                 System.Windows.Application.Current.Dispatcher.Invoke(() =>
                 {
-                    SearchResults = new ObservableCollection<object>(results);
-                });
-            }
-            else
-            {
-                // No filter selected, show all Inbound
-                var query = context.Inbounds
-                    .Include(i => i.Transfers)
-                    .ThenInclude(t => t.Engineer)
-                    .Include(i => i.ResponsibleEngineers)
-                    .ThenInclude(r => r.Engineer)
-                    .AsQueryable();
-
-                // Apply SearchTransferredTo filter even when no specific type is selected
-                if (!string.IsNullOrWhiteSpace(SearchTransferredTo) && SearchTransferredTo != "الكل")
-                {
-                    query = query.Where(i => 
-                        i.Status != CorrespondenceStatus.Closed && 
-                        (
-                            (i.TransferredTo != null && i.TransferredTo.Contains(SearchTransferredTo)) ||
-                            i.Transfers.Any(t => t.Engineer.FullName.Contains(SearchTransferredTo))
-                        ));
-                }
-                else
-                {
-                    // Only show first 100 if no filter applied
-                    query = query.Take(100);
-                }
-
-                var results = await query.OrderBy(i => i.InboundDate).ToListAsync();
-
-                // Populate display fields from collections
-                foreach (var item in results)
-                {
-                    // Populate TransferredTo if empty
-                    if (string.IsNullOrEmpty(item.TransferredTo) && item.Transfers.Any())
-                    {
-                        var lastTransfer = item.Transfers.OrderByDescending(t => t.TransferDate).FirstOrDefault();
-                        if (lastTransfer?.Engineer != null)
-                        {
-                            item.TransferredTo = lastTransfer.Engineer.FullName;
-                            item.TransferDate = lastTransfer.TransferDate;
-                        }
-                    }
-                    
-                    // Populate ResponsibleEngineer if empty
-                    if (string.IsNullOrEmpty(item.ResponsibleEngineer) && item.ResponsibleEngineers.Any())
-                    {
-                        var firstResponsible = item.ResponsibleEngineers.FirstOrDefault();
-                        if (firstResponsible?.Engineer != null)
-                        {
-                            item.ResponsibleEngineer = firstResponsible.Engineer.FullName;
-                        }
-                    }
-                }
-                
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
-                {
+                    TotalRecords = totalCount;
+                    TotalPages = (int)Math.Ceiling((double)totalCount / PageSize);
+                    if (TotalPages == 0) TotalPages = 1;
+                    OnPropertyChanged(nameof(PaginationInfo));
                     SearchResults = new ObservableCollection<object>(results);
                 });
             }
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"خطأ في البحث: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+            var errorDetails = ex.InnerException?.Message ?? ex.Message;
+            ErrorMessage = $"حدث خطأ: {errorDetails}";
+            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                MessageBox.Show($"خطأ في البحث:\n{ex.Message}\n\nالتفاصيل:\n{ex.InnerException?.Message ?? "لا توجد تفاصيل إضافية"}", 
+                    "خطأ في البحث", MessageBoxButton.OK, MessageBoxImage.Error));
         }
         finally
         {
@@ -511,6 +658,32 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         SearchFrom = string.Empty;
         SearchTo = string.Empty;
         SearchTransferredTo = string.Empty;
+        _ = ExecuteSearch(null);
+    }
+
+    public void ApplyDashboardFilters(CorrespondenceStatus? status, string? engineer, bool onlyOverdue)
+    {
+        // Reset Logic
+        ExecuteClearFilters(null);
+
+        if (status.HasValue)
+        {
+            SelectedStatus = status.Value;
+        }
+
+        if (!string.IsNullOrEmpty(engineer))
+        {
+            SearchTransferredTo = engineer;
+        }
+
+        if (onlyOverdue)
+        {
+            // Set date range to find items older than 7 days
+            // EndDate = Today - 7 days
+            EndDate = DateTime.Now.AddDays(-7);
+        }
+
+        // Trigger search
         _ = ExecuteSearch(null);
     }
 
@@ -560,7 +733,7 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         }
     }
 
-    private void ExportToExcel()
+    private void ExportToPdf()
     {
         try
         {
@@ -570,40 +743,44 @@ public class SearchAndFollowUpViewModel : ViewModelBase
                 return;
             }
 
+            // Validate Transferred To selection
+            if (string.IsNullOrWhiteSpace(SearchTransferredTo))
+            {
+                MessageBox.Show("يجب اختيار اسم المهندس 'محول إلى' أولاً لاستخراج تقرير المراسلات المحولة إليه.", 
+                    "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            // Sanitize filename (replace invalid chars like /, \, :, *, ?, ", <, >, | with -)
+            var safeName = string.Join("-", SearchTransferredTo.Split(Path.GetInvalidFileNameChars()));
+            
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
-                Filter = "Excel Files (*.xlsx)|*.xlsx",
-                FileName = $"SearchResults_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx",
-                DefaultExt = ".xlsx"
+                Filter = "PDF Files (*.pdf)|*.pdf",
+                FileName = $"TransferredReport_{safeName}_{DateTime.Now:yyyyMMdd}.pdf",
+                DefaultExt = ".pdf"
             };
 
             if (dialog.ShowDialog() == true)
             {
-                var firstItem = SearchResults.FirstOrDefault();
-                if (firstItem == null) return;
+                var searchItems = SearchResults.OfType<Inbound>().Select(i => new SearchItem
+                {
+                    SubjectNumber = i.SubjectNumber,
+                    Subject = i.Subject,
+                    Date = i.InboundDate,
+                    FromEntity = i.FromEntity ?? "",
+                    ResponsibleEngineer = i.ResponsibleEngineer ?? "",
+                    TransferredTo = i.TransferredTo ?? "",
+                    Reply = i.Reply ?? "",
+                    Status = i.Status.ToString()
+                }).ToList();
 
-                if (firstItem is Inbound)
-                {
-                    var inbounds = SearchResults.OfType<Inbound>().ToList();
-                    _excelExportService.ExportInbounds(inbounds, dialog.FileName);
-                }
-                else if (firstItem is Outbound)
-                {
-                    var outbounds = SearchResults.OfType<Outbound>().ToList();
-                    _excelExportService.ExportOutbounds(outbounds, dialog.FileName);
-                }
-                else if (firstItem is Meeting)
-                {
-                    var meetings = SearchResults.OfType<Meeting>().ToList();
-                    _excelExportService.ExportMeetings(meetings, dialog.FileName);
-                }
-                else
-                {
-                    MessageBox.Show("نوع البيانات غير مدعوم للتصدير", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
+                // Generate Title
+                string title = $"تقرير المراسلات المحولة للمهندس/ {SearchTransferredTo}";
 
-                MessageBox.Show("تم تصدير البيانات بنجاح!", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                _reportingService.GenerateSearchReport(dialog.FileName, title, searchItems, SearchTransferredTo);
+
+                MessageBox.Show("تم تصدير التقرير PDF بنجاح!", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
         catch (Exception ex)

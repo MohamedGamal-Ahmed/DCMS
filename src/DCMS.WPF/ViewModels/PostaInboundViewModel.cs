@@ -6,6 +6,7 @@ using DCMS.Domain.Enums;
 using DCMS.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using DCMS.WPF.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DCMS.WPF.ViewModels;
 
@@ -13,6 +14,9 @@ public class PostaInboundViewModel : ViewModelBase
 {
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
     private readonly NotificationService _notificationService;
+    private readonly Services.CurrentUserService _currentUserService;
+    private readonly NumberingService _numberingService;
+    private readonly CodeLookupService _codeLookupService;
     private string _subjectNumber = string.Empty;
     private string _code = string.Empty;
     private string _fromEntity = string.Empty;
@@ -24,12 +28,20 @@ public class PostaInboundViewModel : ViewModelBase
     private string _attachmentUrl = string.Empty;
     private bool _isSaving;
 
-    public PostaInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, NotificationService notificationService)
+    private readonly IServiceProvider _serviceProvider;
+
+    public PostaInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, NotificationService notificationService, Services.CurrentUserService currentUserService, NumberingService numberingService, CodeLookupService codeLookupService, IServiceProvider serviceProvider)
     {
         _contextFactory = contextFactory;
         _notificationService = notificationService;
+        _currentUserService = currentUserService;
+        _numberingService = numberingService;
+        _codeLookupService = codeLookupService;
+        _serviceProvider = serviceProvider;
+
         SaveCommand = new RelayCommand(ExecuteSave, CanExecuteSave);
         ClearCommand = new RelayCommand(ExecuteClear);
+        ManageCodesCommand = new RelayCommand(ExecuteManageCodes);
         
         ResponsibleEngineerSelector = new EngineerSelectorViewModel(_contextFactory, responsibleEngineersOnly: true);
         
@@ -37,38 +49,14 @@ public class PostaInboundViewModel : ViewModelBase
         LoadNextSubjectNumber();
     }
 
-    private async void LoadNextSubjectNumber()
+    private void LoadNextSubjectNumber()
     {
-        try
-        {
-            using var context = await _contextFactory.CreateDbContextAsync();
-            // Get all SubjectNumbers starting with "IN-" from ALL categories to ensure uniqueness
-            var subjectNumbers = await context.Inbounds
-                .Where(i => i.SubjectNumber.StartsWith("IN-"))
-                .Select(i => i.SubjectNumber)
-                .ToListAsync();
-
-            int maxNumber = 0;
-            foreach (var sn in subjectNumbers)
-            {
-                // Parse "IN-XXXX"
-                if (sn.Length > 3 && int.TryParse(sn.Substring(3), out int num))
-                {
-                    if (num > maxNumber) maxNumber = num;
-                }
-            }
-            
-            SubjectNumber = $"IN-{(maxNumber + 1):D4}";
-        }
-        catch
-        {
-            SubjectNumber = "IN-0001";
-        }
+        SubjectNumber = "تلقائي";
     }
 
     public string SubjectNumber { get => _subjectNumber; set => SetProperty(ref _subjectNumber, value); }
 
-    public string Code { get => _code; set => SetProperty(ref _code, value); }
+    public string Code { get => _code; set => SetProperty(ref _code, value?.ToUpperInvariant() ?? string.Empty); }
     public string FromEntity { get => _fromEntity; set => SetProperty(ref _fromEntity, value); }
     public string FromEngineer { get => _fromEngineer; set => SetProperty(ref _fromEngineer, value); }
     public string Subject { get => _subject; set => SetProperty(ref _subject, value); }
@@ -80,8 +68,40 @@ public class PostaInboundViewModel : ViewModelBase
 
     public EngineerSelectorViewModel ResponsibleEngineerSelector { get; set; }
 
+    // Code Lookup Integration
+    public ObservableCollection<CodeEntry> AvailableCodes => _codeLookupService.AvailableCodes;
+    
+    private CodeEntry? _selectedCodeEntry;
+    public CodeEntry? SelectedCodeEntry
+    {
+        get => _selectedCodeEntry;
+        set
+        {
+            if (SetProperty(ref _selectedCodeEntry, value))
+            {
+                if (value != null)
+                {
+                    // Auto-fill logic
+                    Code = value.Code;
+                    FromEntity = value.Entity;
+                    FromEngineer = value.Engineer;
+                }
+            }
+        }
+    }
+
     public ICommand SaveCommand { get; }
     public ICommand ClearCommand { get; }
+    public ICommand ManageCodesCommand { get; }
+
+    public bool IsAdmin => _currentUserService.CurrentUser?.Role == UserRole.Admin;
+
+    private void ExecuteManageCodes(object? parameter)
+    {
+        var viewModel = _serviceProvider.GetRequiredService<ViewModels.CodesManagerViewModel>();
+        var view = new Views.CodesManagerView { DataContext = viewModel };
+        view.ShowDialog();
+    }
 
     private bool CanExecuteSave(object? parameter) => !string.IsNullOrWhiteSpace(Subject) && !IsSaving;
 
@@ -90,13 +110,17 @@ public class PostaInboundViewModel : ViewModelBase
         IsSaving = true;
         try
         {
+            // Generate number on save
+            var generatedNumber = await _numberingService.GenerateNextInboundNumberAsync();
+            SubjectNumber = generatedNumber;
+
             var statusEnum = CorrespondenceStatus.New;
             if (Status == "جاري العمل") statusEnum = CorrespondenceStatus.InProgress;
             if (Status == "منتهي") statusEnum = CorrespondenceStatus.Completed;
 
             var inbound = new Inbound
             {
-                SubjectNumber = SubjectNumber,
+                SubjectNumber = generatedNumber,
                 Code = Code,
                 Category = InboundCategory.Posta,
                 FromEntity = FromEntity,
@@ -106,6 +130,7 @@ public class PostaInboundViewModel : ViewModelBase
                 Reply = Reply,
                 Status = statusEnum,
                 AttachmentUrl = AttachmentUrl,
+                CreatedByUserId = _currentUserService.CurrentUser?.Id,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
@@ -131,7 +156,9 @@ public class PostaInboundViewModel : ViewModelBase
             await context.SaveChangesAsync();
 
             // Send Notification
-            await _notificationService.AddNotification($"تم إضافة وارد جديد: {inbound.Subject}", inbound.Id.ToString(), NotificationType.Success);
+            // Use current user name for notification message if available
+            var creatorName = _currentUserService.CurrentUser?.Username ?? "System";
+            await _notificationService.AddNotification($"تم إضافة وارد جديد بواسطة {creatorName}: {inbound.Subject}", inbound.Id.ToString(), NotificationType.Success);
 
             MessageBox.Show($"تم حفظ المراسلة بنجاح!\nرقم الوارد: {inbound.SubjectNumber}", "نجاح", 
                 MessageBoxButton.OK, MessageBoxImage.Information);

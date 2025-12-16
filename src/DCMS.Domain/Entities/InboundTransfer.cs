@@ -15,4 +15,10 @@ public class InboundTransfer
     
     public string? Response { get; set; } // رد الشخص المحول إليه
     public DateTime? ResponseDate { get; set; } // تاريخ الرد
+    
+    public string? TransferAttachmentUrl { get; set; } // مرفق التأشيرة/التحويل
+    public string? ResponseAttachmentUrl { get; set; } // مرفق الرد
+    
+    public int? CreatedByUserId { get; set; } // قام بالتحويل
+    public User? CreatedByUser { get; set; }
 }

@@ -12,7 +12,7 @@ public partial class App : System.Windows.Application
     public IServiceProvider ServiceProvider { get; private set; } = null!;
     public IConfiguration Configuration { get; private set; } = null!;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         // Global Exception Handling
         DispatcherUnhandledException += (s, args) =>
@@ -63,9 +63,27 @@ public partial class App : System.Windows.Application
 
             ServiceProvider = serviceCollection.BuildServiceProvider();
 
-            // Start Notification Service
-            var notificationService = ServiceProvider.GetRequiredService<Services.NotificationService>();
-            notificationService.Start();
+            // Apply pending database migrations
+            using (var scope = ServiceProvider.CreateScope())
+            {
+                var dbContext = scope.ServiceProvider.GetRequiredService<DCMSDbContext>();
+                try
+                {
+                    dbContext.Database.Migrate();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"خطأ في تطبيق تحديثات قاعدة البيانات:\n{ex.Message}", 
+                        "خطأ", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+
+            // Start Notification Service (Moved to MainWindow)
+            // var notificationService = ServiceProvider.GetRequiredService<Services.NotificationService>();
+            // notificationService.Start();
+
+            // Check for updates (async)
+            await CheckForUpdatesAsync();
 
             // Show login window
             var loginView = ServiceProvider.GetRequiredService<Views.LoginView>();
@@ -141,6 +159,11 @@ public partial class App : System.Windows.Application
         services.AddTransient<ViewModels.AuditLogViewModel>();
         services.AddTransient<Views.BackupView>();
         services.AddTransient<ViewModels.BackupViewModel>();
+        services.AddTransient<Views.ImportView>();
+        services.AddTransient<ViewModels.ImportViewModel>();
+        services.AddTransient<Views.ReportingView>();
+        services.AddTransient<ViewModels.ReportingViewModel>();
+        services.AddTransient<ViewModels.CodesManagerViewModel>();
 
         // Services
         services.AddSingleton<Services.CurrentUserService>();
@@ -148,5 +171,39 @@ public partial class App : System.Windows.Application
         services.AddSingleton<Services.NotificationService>();
         services.AddSingleton<Services.ExcelExportService>();
         services.AddSingleton<Services.BackupService>();
+        services.AddSingleton<Services.AutoUpdateService>();
+        services.AddSingleton<Services.NumberingService>();
+        services.AddSingleton<Services.DatabaseExportService>();
+        services.AddSingleton<Services.ExcelImportService>();
+        services.AddSingleton<Services.ReportingService>();
+        services.AddSingleton<Services.CodeLookupService>();
+        services.AddSingleton<Services.IdleDetectorService>();
+        services.AddSingleton<Services.RecentItemsService>();
+        services.AddSingleton<ViewModels.GlobalSearchViewModel>();
+        services.AddSingleton<ViewModels.RecentItemsViewModel>();
+    }
+
+    private async Task CheckForUpdatesAsync()
+    {
+        try
+        {
+            var updateService = new Services.AutoUpdateService();
+            var updateInfo = await updateService.CheckForUpdatesAsync();
+
+            if (updateInfo != null)
+            {
+                // Show mandatory update dialog
+                var updateDialog = new Views.Dialogs.UpdateDialog(updateInfo);
+                updateDialog.ShowDialog();
+                // If we get here without shutdown, the user cancelled somehow
+                // Force shutdown for mandatory updates
+                Shutdown();
+            }
+        }
+        catch (Exception ex)
+        {
+            // Log error but don't block app startup
+            System.Diagnostics.Debug.WriteLine($"Update check failed: {ex.Message}");
+        }
     }
 }

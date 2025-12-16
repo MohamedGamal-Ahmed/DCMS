@@ -103,8 +103,28 @@ public class LoginViewModel : ViewModelBase
             // Login successful - Set current user
             _currentUserService.SetCurrentUser(user);
             
+            // Trigger auto-backup for Admin users only (fire and forget)
+            if (user.Role == Domain.Enums.UserRole.Admin)
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        var backupService = _serviceProvider.GetRequiredService<Services.BackupService>();
+                        await backupService.CreateAutoBackupAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Auto-backup error: {ex.Message}");
+                    }
+                });
+            }
+            
             // Open Main Window
-            var mainWindow = new MainWindow(_serviceProvider, user);
+            var idleDetector = _serviceProvider.GetRequiredService<Services.IdleDetectorService>();
+            var globalSearchVm = _serviceProvider.GetRequiredService<ViewModels.GlobalSearchViewModel>();
+            var recentItemsVm = _serviceProvider.GetRequiredService<ViewModels.RecentItemsViewModel>();
+            var mainWindow = new MainWindow(_serviceProvider, user, idleDetector, globalSearchVm, recentItemsVm);
             mainWindow.Show();
             
             // Close login window

@@ -462,9 +462,15 @@ namespace DCMS.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("inbound_date");
 
+                    b.Property<string>("OriginalAttachmentUrl")
+                        .HasColumnType("text");
+
                     b.Property<string>("Reply")
                         .HasColumnType("text")
                         .HasColumnName("reply");
+
+                    b.Property<string>("ReplyAttachmentUrl")
+                        .HasColumnType("text");
 
                     b.Property<string>("ResponsibleEngineer")
                         .HasMaxLength(100)
@@ -505,6 +511,9 @@ namespace DCMS.Infrastructure.Migrations
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Category");
@@ -518,7 +527,55 @@ namespace DCMS.Infrastructure.Migrations
                     b.HasIndex("SubjectNumber")
                         .IsUnique();
 
+                    b.HasIndex("UpdatedByUserId");
+
                     b.ToTable("inbound", "dcms");
+                });
+
+            modelBuilder.Entity("DCMS.Domain.Entities.InboundCode", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("EngineerName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("engineer_name");
+
+                    b.Property<string>("EntityName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("entity_name");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("inbound_codes", "dcms");
                 });
 
             modelBuilder.Entity("DCMS.Domain.Entities.InboundResponsibleEngineer", b =>
@@ -548,11 +605,20 @@ namespace DCMS.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("engineer_id");
 
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Response")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ResponseAttachmentUrl")
                         .HasColumnType("text");
 
                     b.Property<DateTime?>("ResponseDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TransferAttachmentUrl")
+                        .HasColumnType("text");
 
                     b.Property<DateTime>("TransferDate")
                         .ValueGeneratedOnAdd()
@@ -561,6 +627,8 @@ namespace DCMS.Infrastructure.Migrations
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.HasKey("InboundId", "EngineerId");
+
+                    b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("EngineerId");
 
@@ -937,7 +1005,13 @@ namespace DCMS.Infrastructure.Migrations
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("DCMS.Domain.Entities.User", "UpdatedByUser")
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId");
+
                     b.Navigation("CreatedByUser");
+
+                    b.Navigation("UpdatedByUser");
                 });
 
             modelBuilder.Entity("DCMS.Domain.Entities.InboundResponsibleEngineer", b =>
@@ -961,6 +1035,10 @@ namespace DCMS.Infrastructure.Migrations
 
             modelBuilder.Entity("DCMS.Domain.Entities.InboundTransfer", b =>
                 {
+                    b.HasOne("DCMS.Domain.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId");
+
                     b.HasOne("DCMS.Domain.Entities.Engineer", "Engineer")
                         .WithMany("InboundTransfers")
                         .HasForeignKey("EngineerId")
@@ -972,6 +1050,8 @@ namespace DCMS.Infrastructure.Migrations
                         .HasForeignKey("InboundId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CreatedByUser");
 
                     b.Navigation("Engineer");
 

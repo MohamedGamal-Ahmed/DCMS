@@ -16,17 +16,22 @@ public class InboundDetailsViewModel : ViewModelBase
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
     private readonly IServiceProvider _serviceProvider;
     private readonly NotificationService _notificationService;
+    private readonly Services.CurrentUserService _currentUserService;
     private readonly User _currentUser;
     private Inbound _inbound;
     private ObservableCollection<TimelineItem> _timeline;
     private bool _isBusy;
     private string _responsibleEngineersDisplay = string.Empty;
+    private string _originalAttachmentUrl = string.Empty;
+    private string _transferAttachmentUrl = string.Empty;
+    private string _responseAttachmentUrl = string.Empty;
 
-    public InboundDetailsViewModel(IDbContextFactory<DCMSDbContext> contextFactory, IServiceProvider serviceProvider, NotificationService notificationService, User currentUser, Inbound inbound)
+    public InboundDetailsViewModel(IDbContextFactory<DCMSDbContext> contextFactory, IServiceProvider serviceProvider, NotificationService notificationService, Services.CurrentUserService currentUserService, User currentUser, Inbound inbound)
     {
         _contextFactory = contextFactory;
         _serviceProvider = serviceProvider;
         _notificationService = notificationService;
+        _currentUserService = currentUserService;
         _currentUser = currentUser;
         _inbound = inbound;
         _timeline = new ObservableCollection<TimelineItem>();
@@ -35,6 +40,10 @@ public class InboundDetailsViewModel : ViewModelBase
         DeleteCommand = new RelayCommand(ExecuteDelete, _ => CanDelete);
         OpenAttachmentCommand = new RelayCommand(ExecuteOpenAttachment, _ => !string.IsNullOrEmpty(Inbound.AttachmentUrl));
         CloseCommand = new RelayCommand(ExecuteClose);
+        SaveOriginalAttachmentCommand = new RelayCommand(ExecuteSaveOriginalAttachment);
+        SaveTransferAttachmentCommand = new RelayCommand(ExecuteSaveTransferAttachment);
+        SaveResponseAttachmentCommand = new RelayCommand(ExecuteSaveResponseAttachment);
+        OpenTimelineAttachmentCommand = new RelayCommand(ExecuteOpenTimelineAttachment);
 
         _ = LoadDetailsAsync();
     }
@@ -63,12 +72,34 @@ public class InboundDetailsViewModel : ViewModelBase
         set => SetProperty(ref _responsibleEngineersDisplay, value);
     }
 
+    public string OriginalAttachmentUrl
+    {
+        get => _originalAttachmentUrl;
+        set => SetProperty(ref _originalAttachmentUrl, value);
+    }
+
+    public string TransferAttachmentUrl
+    {
+        get => _transferAttachmentUrl;
+        set => SetProperty(ref _transferAttachmentUrl, value);
+    }
+
+    public string ResponseAttachmentUrl
+    {
+        get => _responseAttachmentUrl;
+        set => SetProperty(ref _responseAttachmentUrl, value);
+    }
+
     public bool CanDelete => _currentUser.CanDeleteCorrespondence();
 
     public ICommand EditCommand { get; }
     public ICommand DeleteCommand { get; }
     public ICommand OpenAttachmentCommand { get; }
     public ICommand CloseCommand { get; }
+    public ICommand SaveOriginalAttachmentCommand { get; }
+    public ICommand SaveTransferAttachmentCommand { get; }
+    public ICommand SaveResponseAttachmentCommand { get; }
+    public ICommand OpenTimelineAttachmentCommand { get; }
 
     public event Action? RequestClose;
 
@@ -83,7 +114,10 @@ public class InboundDetailsViewModel : ViewModelBase
             var inboundDetails = await context.Inbounds
                 .Include(i => i.Transfers)
                     .ThenInclude(t => t.Engineer)
+                .Include(i => i.Transfers)
+                    .ThenInclude(t => t.CreatedByUser)
                 .Include(i => i.CreatedByUser)
+                .Include(i => i.UpdatedByUser)
                 .Include(i => i.ResponsibleEngineers)
                     .ThenInclude(re => re.Engineer)
                 .FirstOrDefaultAsync(i => i.Id == _inbound.Id);
@@ -120,34 +154,38 @@ public class InboundDetailsViewModel : ViewModelBase
     {
         var items = new List<TimelineItem>();
 
-        // Creation Event
+        // Creation Event - with original attachment
         items.Add(new TimelineItem
         {
             Date = Inbound.CreatedAt,
             Title = "إنشاء الموضوع",
             Description = $"تم إنشاء الموضوع بواسطة {Inbound.CreatedByUser?.Username ?? "System"}",
-            Type = TimelineItemType.Creation
+            Type = TimelineItemType.Creation,
+            AttachmentUrl = Inbound.OriginalAttachmentUrl ?? Inbound.AttachmentUrl // Fallback to old field
         });
 
-        // Transfers
+        // Transfers - with transfer attachments
         foreach (var transfer in Inbound.Transfers)
         {
+            var transferBy = transfer.CreatedByUser?.Username ?? "System";
             items.Add(new TimelineItem
             {
                 Date = transfer.TransferDate,
                 Title = "تحويل إلى مهندس",
-                Description = $"تم التحويل إلى المهندس: {transfer.Engineer.FullName}",
-                Type = TimelineItemType.Transfer
+                Description = $"تم التحويل بواسطة {transferBy} إلى المهندس: {transfer.Engineer.FullName}",
+                Type = TimelineItemType.Transfer,
+                AttachmentUrl = transfer.TransferAttachmentUrl
             });
 
             if (!string.IsNullOrEmpty(transfer.Response))
             {
                 items.Add(new TimelineItem
                 {
-                    Date = transfer.ResponseDate ?? transfer.TransferDate, // Fallback if null
+                    Date = transfer.ResponseDate ?? transfer.TransferDate,
                     Title = "رد المهندس",
                     Description = $"{transfer.Engineer.FullName}: {transfer.Response}",
-                    Type = TimelineItemType.Response
+                    Type = TimelineItemType.Response,
+                    AttachmentUrl = transfer.ResponseAttachmentUrl
                 });
             }
         }
@@ -155,12 +193,14 @@ public class InboundDetailsViewModel : ViewModelBase
         // Current Reply (if exists and not covered by transfers)
         if (!string.IsNullOrEmpty(Inbound.Reply))
         {
+             var replyBy = Inbound.UpdatedByUser?.Username ?? "System";
              items.Add(new TimelineItem
             {
-                Date = Inbound.UpdatedAt, // Approximate
+                Date = Inbound.UpdatedAt,
                 Title = "رد / إجراء",
-                Description = Inbound.Reply,
-                Type = TimelineItemType.Response
+                Description = $"{Inbound.Reply} (بواسطة: {replyBy})",
+                Type = TimelineItemType.Response,
+                AttachmentUrl = Inbound.ReplyAttachmentUrl
             });
         }
 
@@ -170,7 +210,7 @@ public class InboundDetailsViewModel : ViewModelBase
 
     private void ExecuteEdit(object? parameter)
     {
-        var editVm = new EditFollowUpViewModel(_contextFactory, _notificationService, Inbound);
+        var editVm = new EditFollowUpViewModel(_contextFactory, _notificationService, _currentUserService, Inbound);
         var editDialog = new Views.EditFollowUpDialog(editVm);
         
         editVm.RequestClose += () => 
@@ -227,6 +267,119 @@ public class InboundDetailsViewModel : ViewModelBase
     {
         RequestClose?.Invoke();
     }
+
+    private async void ExecuteSaveOriginalAttachment(object? parameter)
+    {
+        try
+        {
+            using var context = await _contextFactory.CreateDbContextAsync();
+            var inbound = await context.Inbounds.FindAsync(Inbound.Id);
+            if (inbound != null)
+            {
+                inbound.OriginalAttachmentUrl = OriginalAttachmentUrl;
+                await context.SaveChangesAsync();
+                MessageBox.Show("تم حفظ مرفق الوارد الأصلي بنجاح!", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                _ = LoadDetailsAsync(); // Refresh
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"حدث خطأ أثناء الحفظ: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void ExecuteSaveTransferAttachment(object? parameter)
+    {
+        try
+        {
+            using var context = await _contextFactory.CreateDbContextAsync();
+            // Get the most recent transfer for this inbound
+            var latestTransfer = await context.InboundTransfers
+                .Where(t => t.InboundId == Inbound.Id)
+                .OrderByDescending(t => t.TransferDate)
+                .FirstOrDefaultAsync();
+
+            if (latestTransfer != null)
+            {
+                latestTransfer.TransferAttachmentUrl = TransferAttachmentUrl;
+                await context.SaveChangesAsync();
+                MessageBox.Show("تم حفظ مرفق التأشيرة/التحويل بنجاح!", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                _ = LoadDetailsAsync(); // Refresh
+            }
+            else
+            {
+                MessageBox.Show("لا يوجد تحويلات لحفظ المرفق!", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"حدث خطأ أثناء الحفظ: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void ExecuteSaveResponseAttachment(object? parameter)
+    {
+        try
+        {
+            using var context = await _contextFactory.CreateDbContextAsync();
+            var inbound = await context.Inbounds.FindAsync(Inbound.Id);
+            bool saved = false;
+
+            // 1. Try Saving to Main Inbound Reply (Priority if closed/replied)
+            if (inbound != null && !string.IsNullOrEmpty(inbound.Reply))
+            {
+                inbound.ReplyAttachmentUrl = ResponseAttachmentUrl;
+                saved = true;
+            }
+
+            // 2. Also Try Saving to Latest Transfer Response (if exists)
+            // We do this so the attachment is linked to where the user expects it
+            var latestResponseTransfer = await context.InboundTransfers
+                .Where(t => t.InboundId == Inbound.Id && !string.IsNullOrEmpty(t.Response))
+                .OrderByDescending(t => t.ResponseDate ?? t.TransferDate)
+                .FirstOrDefaultAsync();
+
+            if (latestResponseTransfer != null)
+            {
+                latestResponseTransfer.ResponseAttachmentUrl = ResponseAttachmentUrl;
+                saved = true;
+            }
+
+            if (saved)
+            {
+                await context.SaveChangesAsync();
+                MessageBox.Show("تم حفظ مرفق الرد بنجاح!", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                _ = LoadDetailsAsync(); // Refresh
+            }
+            else
+            {
+                MessageBox.Show("لا يوجد ردود (نهائية أو تحويلات) لحفظ المرفق!", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"حدث خطأ أثناء الحفظ: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ExecuteOpenTimelineAttachment(object? parameter)
+    {
+        if (parameter is TimelineItem timelineItem && !string.IsNullOrEmpty(timelineItem.AttachmentUrl))
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = timelineItem.AttachmentUrl,
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"لا يمكن فتح الملف: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+    }
 }
 
 public class TimelineItem
@@ -235,9 +388,11 @@ public class TimelineItem
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public TimelineItemType Type { get; set; }
+    public string? AttachmentUrl { get; set; } // المرفق المرتبط بهذا الإجراء
+    public bool HasAttachment => !string.IsNullOrEmpty(AttachmentUrl);
 }
 
-public enum TimelineItemType
+public enum TimelineItemType  
 {
     Creation,
     Transfer,

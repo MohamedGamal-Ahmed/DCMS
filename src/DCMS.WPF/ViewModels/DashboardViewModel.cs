@@ -4,6 +4,8 @@ using DCMS.Infrastructure.Data;
 using LiveCharts;
 using LiveCharts.Wpf;
 using Microsoft.EntityFrameworkCore;
+using System.Windows.Input;
+using DCMS.WPF.Services;
 
 namespace DCMS.WPF.ViewModels;
 
@@ -20,6 +22,16 @@ public class DashboardViewModel : ViewModelBase
     private int _overdueTasks;
     private int _upcomingMeetings;
     private double _responseRate;
+    private double _averageResponseTime;
+
+    public event EventHandler<SearchNavigationArgs>? RequestNavigation;
+
+    public class SearchNavigationArgs : EventArgs
+    {
+        public CorrespondenceStatus? Status { get; set; }
+        public string? Engineer { get; set; }
+        public bool OnlyOverdue { get; set; }
+    }
 
     public DashboardViewModel(IDbContextFactory<DCMSDbContext> contextFactory)
     {
@@ -27,7 +39,14 @@ public class DashboardViewModel : ViewModelBase
         
         InboundOutboundSeries = new SeriesCollection();
         StatusSeries = new SeriesCollection();
+        InboundOutboundSeries = new SeriesCollection();
+        StatusSeries = new SeriesCollection();
         WorkloadSeries = new SeriesCollection();
+        TaskAgingSeries = new SeriesCollection();
+
+        DataClickCommand = new RelayCommand(OnChartPointClick);
+        
+        YFormatter = value => value.ToString("N0");
         
         YFormatter = value => value.ToString("N0");
 
@@ -44,6 +63,7 @@ public class DashboardViewModel : ViewModelBase
     public int OverdueTasks { get => _overdueTasks; set => SetProperty(ref _overdueTasks, value); }
     public int UpcomingMeetings { get => _upcomingMeetings; set => SetProperty(ref _upcomingMeetings, value); }
     public double ResponseRate { get => _responseRate; set => SetProperty(ref _responseRate, value); }
+    public double AverageResponseTime { get => _averageResponseTime; set => SetProperty(ref _averageResponseTime, value); }
 
     public SeriesCollection InboundOutboundSeries { get; set; }
     public string[] InboundOutboundLabels { get; set; }
@@ -53,6 +73,51 @@ public class DashboardViewModel : ViewModelBase
 
     public SeriesCollection WorkloadSeries { get; set; }
     public string[] EngineerLabels { get; set; }
+
+    public SeriesCollection TaskAgingSeries { get; set; }
+    public string[] AgingLabels { get; set; }
+    
+    public ICommand DataClickCommand { get; }
+
+    private void OnChartPointClick(object p)
+    {
+        if (p is ChartPoint point)
+        {
+            // Handle Status Chart Click
+            if (point.SeriesView is PieSeries pieSeries)
+            {
+                var statusTitle = pieSeries.Title;
+                var status = GetStatusFromArabicName(statusTitle);
+                RequestNavigation?.Invoke(this, new SearchNavigationArgs { Status = status });
+            }
+            // Handle Workload Chart Click
+            else if (point.SeriesView is ColumnSeries colSeries && WorkloadSeries.Contains(colSeries))
+            {
+                // This is trickier because X-Axis is labels, not series title.
+                // For ColumnSeries in Cartesian, the point.X is the index in Labels array.
+                // But here we have 2 series (Open, Closed) sharing X-axis labels.
+                
+                int engineerIndex = (int)point.X;
+                if (engineerIndex >= 0 && engineerIndex < EngineerLabels.Length)
+                {
+                    var engineerName = EngineerLabels[engineerIndex];
+                    RequestNavigation?.Invoke(this, new SearchNavigationArgs { Engineer = engineerName });
+                }
+            }
+        }
+    }
+
+    private CorrespondenceStatus? GetStatusFromArabicName(string arabicName)
+    {
+        return arabicName switch
+        {
+            "جديد" => CorrespondenceStatus.New,
+            "جاري" => CorrespondenceStatus.InProgress,
+            "مكتمل" => CorrespondenceStatus.Completed,
+            "مغلق" => CorrespondenceStatus.Closed,
+            _ => null
+        };
+    }
 
     private async Task LoadDashboardData()
     {
@@ -86,6 +151,24 @@ public class DashboardViewModel : ViewModelBase
             // Response rate (closed tasks / total tasks)
             var totalTasks = await context.Inbounds.CountAsync();
             ResponseRate = totalTasks > 0 ? (double)ClosedTasks / totalTasks * 100 : 0;
+
+            // Average Response Time (Days) - for completed/closed items
+            // We calculate avg of (UpdatedAt - InboundDate) for Closed/Completed items
+            // Note: TransferDate might be better start time, but InboundDate is safer as TransferDate is nullable
+            var completedItems = await context.Inbounds
+                .Where(i => i.Status == CorrespondenceStatus.Completed || i.Status == CorrespondenceStatus.Closed)
+                .Select(i => new { i.InboundDate, i.UpdatedAt })
+                .ToListAsync();
+
+            if (completedItems.Any())
+            {
+                var totalDays = completedItems.Sum(i => (i.UpdatedAt - i.InboundDate).TotalDays);
+                AverageResponseTime = totalDays / completedItems.Count;
+            }
+            else
+            {
+                AverageResponseTime = 0;
+            }
 
             // Charts: Inbound vs Outbound (Last 6 Months)
             var last6Months = Enumerable.Range(0, 6).Select(i => now.AddMonths(-i)).OrderBy(d => d).ToList();
@@ -196,6 +279,48 @@ public class DashboardViewModel : ViewModelBase
             OnPropertyChanged(nameof(WorkloadSeries));
             
             System.Diagnostics.Debug.WriteLine($"Workload chart updated with {WorkloadSeries.Count} series");
+
+            // Task Aging Chart (0-3, 4-7, >7 days)
+            var openTasksList = await context.Inbounds
+                .Where(i => i.Status == CorrespondenceStatus.New || i.Status == CorrespondenceStatus.InProgress)
+                .Select(i => i.InboundDate)
+                .ToListAsync();
+
+            var normalCount = 0; // 0-3 days
+            var warningCount = 0; // 4-7 days
+            var criticalCount = 0; // > 7 days
+
+            foreach (var date in openTasksList)
+            {
+                var age = (now - date).TotalDays;
+                if (age <= 3) normalCount++;
+                else if (age <= 7) warningCount++;
+                else criticalCount++;
+            }
+
+            TaskAgingSeries.Clear();
+            TaskAgingSeries.Add(new ColumnSeries 
+            { 
+                Title = "طبيعي (0-3 أيام)", 
+                Values = new ChartValues<int> { normalCount },
+                Fill = System.Windows.Media.Brushes.Green
+            });
+            TaskAgingSeries.Add(new ColumnSeries 
+            { 
+                Title = "متوسط (4-7 أيام)", 
+                Values = new ChartValues<int> { warningCount },
+                Fill = System.Windows.Media.Brushes.Orange
+            });
+            TaskAgingSeries.Add(new ColumnSeries 
+            { 
+                Title = "متأخر (> 7 أيام)", 
+                Values = new ChartValues<int> { criticalCount },
+                Fill = System.Windows.Media.Brushes.Red
+            });
+            
+            AgingLabels = new[] { "توزيع الأعمار" }; // Just one X-axis group
+            OnPropertyChanged(nameof(AgingLabels));
+            OnPropertyChanged(nameof(TaskAgingSeries));
         }
         catch (Exception ex)
         {

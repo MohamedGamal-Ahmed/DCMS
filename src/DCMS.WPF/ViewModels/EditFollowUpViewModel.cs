@@ -14,6 +14,7 @@ public class EditFollowUpViewModel : ViewModelBase
 {
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
     private readonly NotificationService _notificationService;
+    private readonly Services.CurrentUserService _currentUserService;
     private Inbound _inbound;
     private Engineer? _selectedEngineer;
     private DateTime _transferDate = DateTime.Today;
@@ -23,10 +24,11 @@ public class EditFollowUpViewModel : ViewModelBase
     private ObservableCollection<Engineer> _selectedEngineers = new();
     private bool _isBusy;
 
-    public EditFollowUpViewModel(IDbContextFactory<DCMSDbContext> contextFactory, NotificationService notificationService, Inbound inbound)
+    public EditFollowUpViewModel(IDbContextFactory<DCMSDbContext> contextFactory, NotificationService notificationService, Services.CurrentUserService currentUserService, Inbound inbound)
     {
         _contextFactory = contextFactory;
         _notificationService = notificationService;
+        _currentUserService = currentUserService;
         _inbound = inbound;
         _status = inbound.Status;
         _reply = inbound.Reply ?? string.Empty;
@@ -214,6 +216,9 @@ public class EditFollowUpViewModel : ViewModelBase
                 // Update Reply
                 inbound.Reply = Reply;
 
+                // Update Last Modified By
+                inbound.UpdatedByUserId = _currentUserService.CurrentUser?.Id;
+
                 // Handle Transfers (Multiple Delegation)
                 if (SelectedEngineers.Any())
                 {
@@ -229,7 +234,8 @@ public class EditFollowUpViewModel : ViewModelBase
                             {
                                 InboundId = inbound.Id,
                                 EngineerId = engineer.Id,
-                                TransferDate = DateTime.SpecifyKind(TransferDate, DateTimeKind.Utc)
+                                TransferDate = DateTime.SpecifyKind(TransferDate, DateTimeKind.Utc),
+                                CreatedByUserId = _currentUserService.CurrentUser?.Id
                             };
                             context.InboundTransfers.Add(transfer);
                         }

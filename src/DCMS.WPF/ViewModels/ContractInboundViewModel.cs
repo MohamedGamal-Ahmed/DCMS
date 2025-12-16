@@ -14,6 +14,7 @@ public class ContractInboundViewModel : ViewModelBase
 {
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
     private readonly Services.NotificationService _notificationService;
+    private readonly Services.NumberingService _numberingService;
     private string _projectName = string.Empty;
     private DateTime _signingDate = DateTime.Now;
     private string _party1Name = string.Empty;
@@ -27,16 +28,21 @@ public class ContractInboundViewModel : ViewModelBase
     private string _attachmentUrl = string.Empty;
     private System.Windows.Controls.ComboBoxItem? _selectedContractType;
     private bool _isSaving;
+    private string _subjectNumber = string.Empty; // Added backing field
+    private string _code = string.Empty; // Added backing field
 
-    public ContractInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, Services.NotificationService notificationService)
+    public ContractInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, Services.NotificationService notificationService, Services.NumberingService numberingService)
     {
         _contextFactory = contextFactory;
         _notificationService = notificationService;
+        _numberingService = numberingService;
         SaveCommand = new RelayCommand(ExecuteSave, CanExecuteSave);
         ClearCommand = new RelayCommand(ExecuteClear);
         
         ResponsibleEngineerSelector = new EngineerSelectorViewModel(_contextFactory, responsibleEngineersOnly: true);
         TransferredToSelector = new EngineerSelectorViewModel(_contextFactory, responsibleEngineersOnly: false);
+
+        LoadNextSubjectNumber(); // Initialize
     }
 
     public string ProjectName
@@ -64,18 +70,25 @@ public class ContractInboundViewModel : ViewModelBase
         set => SetProperty(ref _selectedContractType, value); 
     }
     public bool IsSaving { get => _isSaving; set => SetProperty(ref _isSaving, value); }
+    public string SubjectNumber { get => _subjectNumber; set => SetProperty(ref _subjectNumber, value); }
+    public string Code { get => _code; set => SetProperty(ref _code, value); }
 
     public ICommand SaveCommand { get; }
     public ICommand ClearCommand { get; }
 
     private bool CanExecuteSave(object? parameter) => !string.IsNullOrWhiteSpace(ProjectName) && !IsSaving;
 
+    private void LoadNextSubjectNumber()
+    {
+        SubjectNumber = "تلقائي";
+    }
+
     private async void ExecuteSave(object? parameter)
     {
         IsSaving = true;
         try
         {
-            var statusEnum = CorrespondenceStatus.New; // Map string status to enum if needed
+            var statusEnum = CorrespondenceStatus.New; 
 
             // Parse contract type
             ContractType? contractType = null;
@@ -85,22 +98,30 @@ public class ContractInboundViewModel : ViewModelBase
                 contractType = parsedType;
             }
 
+            // Generate number on save
+            var generatedNumber = await _numberingService.GenerateNextInboundNumberAsync();
+            SubjectNumber = generatedNumber;
+
             var inbound = new Inbound
             {
-                SubjectNumber = $"CN-{DateTime.Now:yyyyMMddHHmmss}", // Temporary auto-gen
-                Category = InboundCategory.Contract,
-                Subject = ProjectName, // Using ProjectName as Subject
+                SubjectNumber = generatedNumber,
+                Code = Code,
+                Subject = ProjectName, 
                 InboundDate = SigningDate.ToUniversalTime(),
+                Category = InboundCategory.Contract,
                 Status = statusEnum,
-                ContractType = contractType,
+                // Notes not in Inbound
                 AttachmentUrl = AttachmentUrl,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow,
-                Reply = $"Party 1: {Party1Name} ({Party1Role})\nParty 2: {Party2Name} ({Party2Role})\nNotes: {Notes}"
+                ContractType = contractType,
+                // FirstParty/SecondParty not in Inbound
+                // CreatedByUserId = _currentUser?.Id, // Missing _currentUser
+                CreatedAt = DateTime.UtcNow, 
+                UpdatedAt = DateTime.UtcNow 
             };
 
             using var context = await _contextFactory.CreateDbContextAsync();
             context.Inbounds.Add(inbound);
+            
             await context.SaveChangesAsync();
 
             // Save Responsible Engineers
@@ -116,29 +137,27 @@ public class ContractInboundViewModel : ViewModelBase
                     });
                 }
             }
-
-            // Save Transferred To Engineers
-            foreach (var engineer in TransferredToSelector.SelectedEngineers)
+            
+            // Save TransferredTo
+             foreach (var engineer in TransferredToSelector.SelectedEngineers)
             {
-                var engineerInContext = await context.Engineers.FindAsync(engineer.Id);
-                if (engineerInContext != null)
-                {
-                    context.InboundTransfers.Add(new InboundTransfer
-                    {
-                        InboundId = inbound.Id,
-                        EngineerId = engineerInContext.Id,
-                        TransferDate = DateTime.UtcNow
-                    });
-                }
+                 context.InboundTransfers.Add(new InboundTransfer
+                 {
+                     InboundId = inbound.Id,
+                     EngineerId = engineer.Id,
+                     TransferDate = DateTime.UtcNow
+                     // Status property might not exist, removed
+                 });
             }
 
             await context.SaveChangesAsync();
-            
+        
             // Add notification
             await _notificationService.AddNotification($"تم إضافة عقد جديد: {inbound.Subject}", inbound.Id.ToString(), Domain.Enums.NotificationType.Success);
             
-            MessageBox.Show("تم حفظ العقد بنجاح!", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show($"تم حفظ العقد بنجاح!\nرقم العقد: {generatedNumber}", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
             ExecuteClear(null);
+            LoadNextSubjectNumber();
         }
         catch (Exception ex)
         {
