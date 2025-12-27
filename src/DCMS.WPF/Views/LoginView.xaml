@@ -5,7 +5,7 @@
         Height="650" Width="400"
         WindowStartupLocation="CenterScreen"
         ResizeMode="CanMinimize"
-        Icon="/Assets/dcms_logo.png"
+        Icon="pack://application:,,,/DCMS.WPF;component/Assets/dcms_logo.ico"
         Background="White"
         FlowDirection="RightToLeft">
 
@@ -24,7 +24,7 @@
 
             <!-- Header -->
             <StackPanel Grid.Row="1" Margin="0,20,0,30">
-                <Image Source="/Assets/dcms_logo.png" 
+                <Image Source="pack://application:,,,/DCMS.WPF;component/Assets/dcms_logo.png" 
                        Width="100" 
                        Height="100" 
                        HorizontalAlignment="Center" 

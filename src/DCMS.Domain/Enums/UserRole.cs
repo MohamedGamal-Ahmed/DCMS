@@ -4,5 +4,6 @@ public enum UserRole
 {
     Admin,
     TechnicalManager,
-    FollowUpStaff
+    FollowUpStaff,
+    OfficeManager
 }

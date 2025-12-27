@@ -64,10 +64,10 @@
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Grid.Column="0" Text="رقم الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" 
+                    <TextBox Grid.Column="1" Text="{Binding SearchSubjectNumber, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
 
-                    <TextBlock Grid.Column="2" Text="الكود:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Grid.Column="2" Text="كود الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBox Grid.Column="3" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}"/>
                 </Grid>
@@ -131,15 +131,27 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="120"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="من (From):" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
+                    <TextBlock Grid.Column="0" Text="رقم الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="1" Text="{Binding SearchSubjectNumber, UpdateSourceTrigger=PropertyChanged}" 
+                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+
+                    <TextBlock Grid.Column="2" Text="كود الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="3" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
+                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+
+                    <TextBlock Grid.Column="4" Text="من (From):" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="5" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0" 
                              ToolTip="البريد الإلكتروني للمرسل"/>
 
-                    <TextBlock Grid.Column="2" Text="إلى (To):" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="3" Text="{Binding SearchTo, UpdateSourceTrigger=PropertyChanged}" 
+                    <TextBlock Grid.Column="6" Text="إلى (To):" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="7" Text="{Binding SearchTo, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}"
                              ToolTip="البريد الإلكتروني للمستقبل"/>
                 </Grid>
@@ -216,21 +228,33 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Row 1: Contract Party, Project Name -->
+                <!-- Row 1: Subject Number, Code, Party, Project Name -->
                 <Grid Grid.Row="0" Margin="0,0,0,15">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="120"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="120"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="الطرف الثاني:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
+                    <TextBlock Grid.Column="0" Text="رقم الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="1" Text="{Binding SearchSubjectNumber, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
 
-                    <TextBlock Grid.Column="2" Text="اسم المشروع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="3" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
+                    <TextBlock Grid.Column="2" Text="كود الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="3" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
+                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+
+                    <TextBlock Grid.Column="4" Text="الطرف الثاني:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="5" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
+                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+
+                    <TextBlock Grid.Column="6" Text="اسم المشروع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="7" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}"/>
                 </Grid>
 
@@ -304,21 +328,33 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Row 1: Subject, Code -->
+                <!-- Row 1: Subject Number, Code, Subject, Entity -->
                 <Grid Grid.Row="0" Margin="0,0,0,15">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="100"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="100"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
+                    <TextBlock Grid.Column="0" Text="رقم الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="1" Text="{Binding SearchSubjectNumber, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
 
-                    <TextBlock Grid.Column="2" Text="الجهة:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="3" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
+                    <TextBlock Grid.Column="2" Text="كود الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="3" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
+                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+
+                    <TextBlock Grid.Column="4" Text="الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="5" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
+                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+
+                    <TextBlock Grid.Column="6" Text="الجهة:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="7" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}"/>
                 </Grid>
 
@@ -355,7 +391,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Row 1: رقم الموضوع، الكود -->
+                <!-- Row 1: رقم الموضوع، كود الموضوع -->
                 <Grid Grid.Row="0" Margin="0,0,0,15">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="120"/>
@@ -365,10 +401,10 @@
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Grid.Column="0" Text="رقم الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" 
+                    <TextBox Grid.Column="1" Text="{Binding SearchSubjectNumber, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
 
-                    <TextBlock Grid.Column="2" Text="الكود:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Grid.Column="2" Text="كود الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBox Grid.Column="3" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}"/>
                 </Grid>

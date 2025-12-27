@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using DCMS.WPF.Services;
 using DCMS.Domain.Enums;
 using Microsoft.Extensions.DependencyInjection;
+using DCMS.Infrastructure.Services;
 
 namespace DCMS.WPF.ViewModels;
 

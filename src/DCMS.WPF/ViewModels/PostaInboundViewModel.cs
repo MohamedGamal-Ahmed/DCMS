@@ -5,8 +5,9 @@ using DCMS.Domain.Entities;
 using DCMS.Domain.Enums;
 using DCMS.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
-using DCMS.WPF.Services;
 using Microsoft.Extensions.DependencyInjection;
+using DCMS.Infrastructure.Services;
+using DCMS.WPF.Services;
 
 namespace DCMS.WPF.ViewModels;
 

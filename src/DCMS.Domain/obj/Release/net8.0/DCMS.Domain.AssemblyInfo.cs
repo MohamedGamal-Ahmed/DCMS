@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DCMS.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5cf0c3fdaee96fcdb6ba63d8802a563249262c47")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fee882fd830b730af47d157cd6de156d283a319f")]
 [assembly: System.Reflection.AssemblyProductAttribute("DCMS.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DCMS.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

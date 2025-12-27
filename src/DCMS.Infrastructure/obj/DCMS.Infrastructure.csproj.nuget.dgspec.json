@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj": {}
+    "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj": {}
   },
   "projects": {
-    "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj": {
+    "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj",
+        "projectUniqueName": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj",
         "projectName": "DCMS.Application",
-        "projectPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj",
-        "packagesPath": "C:\\Users\\Mr-Mohamed\\.nuget\\packages\\",
-        "outputPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Application\\obj\\",
+        "projectPath": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj",
+        "packagesPath": "C:\\Users\\Mgama\\.nuget\\packages\\",
+        "outputPath": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Application\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Mr-Mohamed\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\Mgama\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
@@ -26,8 +26,8 @@
           "net8.0": {
             "targetAlias": "net8.0",
             "projectReferences": {
-              "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj": {
-                "projectPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj"
+              "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj": {
+                "projectPath": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj"
               }
             }
           }
@@ -50,12 +50,6 @@
             "FluentValidation": {
               "target": "Package",
               "version": "[12.1.0, )"
-            },
-            "Microsoft.NET.ILLink.Tasks": {
-              "suppressParent": "All",
-              "target": "Package",
-              "version": "[8.0.22, )",
-              "autoReferenced": true
             }
           },
           "imports": [
@@ -69,45 +63,26 @@
           ],
           "assetTargetFallback": true,
           "warn": true,
-          "downloadDependencies": [
-            {
-              "name": "Microsoft.AspNetCore.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
-            },
-            {
-              "name": "Microsoft.NETCore.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
-            },
-            {
-              "name": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
-            }
-          ],
           "frameworkReferences": {
             "Microsoft.NETCore.App": {
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.416/PortableRuntimeIdentifierGraph.json"
-        }
-      },
-      "runtimes": {
-        "win-x64": {
-          "#import": []
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.408/PortableRuntimeIdentifierGraph.json"
         }
       }
     },
-    "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj": {
+    "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj",
+        "projectUniqueName": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj",
         "projectName": "DCMS.Domain",
-        "projectPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj",
-        "packagesPath": "C:\\Users\\Mr-Mohamed\\.nuget\\packages\\",
-        "outputPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\obj\\",
+        "projectPath": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj",
+        "packagesPath": "C:\\Users\\Mgama\\.nuget\\packages\\",
+        "outputPath": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Domain\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Mr-Mohamed\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\Mgama\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
@@ -135,14 +110,6 @@
       "frameworks": {
         "net8.0": {
           "targetAlias": "net8.0",
-          "dependencies": {
-            "Microsoft.NET.ILLink.Tasks": {
-              "suppressParent": "All",
-              "target": "Package",
-              "version": "[8.0.22, )",
-              "autoReferenced": true
-            }
-          },
           "imports": [
             "net461",
             "net462",
@@ -154,45 +121,26 @@
           ],
           "assetTargetFallback": true,
           "warn": true,
-          "downloadDependencies": [
-            {
-              "name": "Microsoft.AspNetCore.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
-            },
-            {
-              "name": "Microsoft.NETCore.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
-            },
-            {
-              "name": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
-            }
-          ],
           "frameworkReferences": {
             "Microsoft.NETCore.App": {
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.416/PortableRuntimeIdentifierGraph.json"
-        }
-      },
-      "runtimes": {
-        "win-x64": {
-          "#import": []
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.408/PortableRuntimeIdentifierGraph.json"
         }
       }
     },
-    "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj": {
+    "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj",
+        "projectUniqueName": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj",
         "projectName": "DCMS.Infrastructure",
-        "projectPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj",
-        "packagesPath": "C:\\Users\\Mr-Mohamed\\.nuget\\packages\\",
-        "outputPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Infrastructure\\obj\\",
+        "projectPath": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Infrastructure\\DCMS.Infrastructure.csproj",
+        "packagesPath": "C:\\Users\\Mgama\\.nuget\\packages\\",
+        "outputPath": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Infrastructure\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Mr-Mohamed\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\Mgama\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
@@ -204,11 +152,11 @@
           "net8.0": {
             "targetAlias": "net8.0",
             "projectReferences": {
-              "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj": {
-                "projectPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj"
+              "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj": {
+                "projectPath": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Application\\DCMS.Application.csproj"
               },
-              "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj": {
-                "projectPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj"
+              "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj": {
+                "projectPath": "E:\\Projects\\21-12-2025\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj"
               }
             }
           }
@@ -242,11 +190,9 @@
               "target": "Package",
               "version": "[10.0.0, )"
             },
-            "Microsoft.NET.ILLink.Tasks": {
-              "suppressParent": "All",
+            "Microsoft.SemanticKernel": {
               "target": "Package",
-              "version": "[8.0.22, )",
-              "autoReferenced": true
+              "version": "[1.68.0, )"
             },
             "Npgsql.EntityFrameworkCore.PostgreSQL": {
               "target": "Package",
@@ -264,31 +210,12 @@
           ],
           "assetTargetFallback": true,
           "warn": true,
-          "downloadDependencies": [
-            {
-              "name": "Microsoft.AspNetCore.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
-            },
-            {
-              "name": "Microsoft.NETCore.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
-            },
-            {
-              "name": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
-            }
-          ],
           "frameworkReferences": {
             "Microsoft.NETCore.App": {
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.416/PortableRuntimeIdentifierGraph.json"
-        }
-      },
-      "runtimes": {
-        "win-x64": {
-          "#import": []
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.408/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

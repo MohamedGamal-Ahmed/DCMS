@@ -35,14 +35,20 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <Button Grid.Column="0" Command="{Binding PreviousMonthCommand}" Content="◀" Width="40" Height="30"/>
+                    <!-- Previous Month (Right Side in RTL) -->
+                    <Button Grid.Column="0" Command="{Binding PreviousMonthCommand}" Width="40" Height="30" ToolTip="الشهر السابق">
+                        <TextBlock Text="▶" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Button>
                     
                     <TextBlock Grid.Column="1" 
                                Text="{Binding CurrentMonthYear}" 
                                FontSize="24" FontWeight="Bold" 
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
 
-                    <Button Grid.Column="2" Command="{Binding NextMonthCommand}" Content="▶" Width="40" Height="30"/>
+                    <!-- Next Month (Left Side in RTL) -->
+                    <Button Grid.Column="2" Command="{Binding NextMonthCommand}" Width="40" Height="30" ToolTip="الشهر التالي">
+                        <TextBlock Text="◀" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Button>
                 </Grid>
 
                 <!-- Days of Week -->

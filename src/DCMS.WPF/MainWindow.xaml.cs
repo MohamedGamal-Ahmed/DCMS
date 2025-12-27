@@ -2,6 +2,8 @@
 using System.Windows.Controls;
 using System.Windows.Media;
 using DCMS.Domain.Entities;
+using DCMS.Domain.Enums;
+using DCMS.Infrastructure.Data;
 using DCMS.WPF.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
@@ -60,8 +62,8 @@ public partial class MainWindow : Window
         notificationTimer.Tick += (s, e) => UpdateNotifications();
         notificationTimer.Start();
         
-        // Load Dashboard by default
-        LoadDashboard();
+        // Load Command Center by default (main landing page after login)
+        LoadCommandCenter();
         
         // Initial check
         UpdateNotifications();
@@ -69,6 +71,8 @@ public partial class MainWindow : Window
 
     private void ApplyRoleBasedPermissions()
     {
+        var role = _currentUser.Role;
+
         // Hide User Management button for non-Admin
         if (!_currentUser.CanManageUsers())
         {
@@ -87,15 +91,20 @@ public partial class MainWindow : Window
             btnOutbound.Visibility = Visibility.Collapsed;
         }
 
-        // Hide Audit Log & Reporting for non-Admin
-        if (!_currentUser.CanManageUsers())
+        // Hide Audit Log for non-Admin/non-OfficeManager (assuming Office Manager can see Reporting)
+        if (role != UserRole.Admin)
         {
             btnAuditLog.Visibility = Visibility.Collapsed;
+        }
+
+        // Only Admin and OfficeManager can see reporting (Admin sees all, OfficeManager sees all except specified)
+        if (role != UserRole.Admin && role != UserRole.OfficeManager)
+        {
             btnReporting.Visibility = Visibility.Collapsed;
         }
 
         // Hide Backup for non-Admin
-        if (_currentUser.Role != Domain.Enums.UserRole.Admin)
+        if (role != UserRole.Admin)
         {
             btnBackup.Visibility = Visibility.Collapsed;
             btnImport.Visibility = Visibility.Collapsed;
@@ -250,6 +259,19 @@ public partial class MainWindow : Window
         LoadDashboard();
     }
 
+    private void BtnCommandCenter_Click(object sender, RoutedEventArgs e)
+    {
+        LoadCommandCenter();
+    }
+
+    private void LoadCommandCenter()
+    {
+        var aiChatVm = _serviceProvider.GetRequiredService<ViewModels.AiChatViewModel>();
+        var aiChatView = new Views.AiChatView { DataContext = aiChatVm };
+        ContentArea.Content = aiChatView;
+        HighlightButton(btnCommandCenter);
+    }
+
     private void BtnInbound_Click(object sender, RoutedEventArgs e)
     {
         var typeSelectorView = _serviceProvider.GetRequiredService<Views.InboundTypeSelectorView>();
@@ -386,6 +408,7 @@ public partial class MainWindow : Window
     private void HighlightButton(Button selectedButton)
     {
         // Reset all buttons
+        btnCommandCenter.Background = System.Windows.Media.Brushes.Transparent;
         btnDashboard.Background = System.Windows.Media.Brushes.Transparent;
         btnInbound.Background = System.Windows.Media.Brushes.Transparent;
         btnOutbound.Background = System.Windows.Media.Brushes.Transparent;

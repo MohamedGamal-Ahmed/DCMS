@@ -6,9 +6,11 @@ using DCMS.Domain.Entities;
 using DCMS.Domain.Enums;
 using DCMS.Infrastructure.Data;
 using DCMS.WPF.Helpers;
-using DCMS.WPF.Views;
+using Microsoft.Extensions.DependencyInjection;
+using DCMS.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using DCMS.WPF.Services;
+using DCMS.WPF.Views;
 
 namespace DCMS.WPF.ViewModels;
 
@@ -17,12 +19,12 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
     private readonly IServiceProvider _serviceProvider;
     private readonly NotificationService _notificationService;
-    private readonly Services.CurrentUserService _currentUserService;
-    private readonly Services.ExcelExportService _excelExportService;
-    private readonly Services.NumberingService _numberingService;
+    private readonly CurrentUserService _currentUserService;
+    private readonly ExcelExportService _excelExportService;
+    private readonly NumberingService _numberingService;
 
-    private readonly Services.ReportingService _reportingService;
-    private readonly Services.RecentItemsService _recentItemsService;
+    private readonly ReportingService _reportingService;
+    private readonly RecentItemsService _recentItemsService;
     private ObservableCollection<object> _searchResults;
     private object? _selectedRecord;
     private string _searchQuery = string.Empty;
@@ -41,6 +43,7 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     private ObservableCollection<Engineer> _availableEngineers;
     private ObservableCollection<int> _availableYears;
     private int _selectedYear;
+    private string _searchSubjectNumber = string.Empty;
 
     // Pagination fields
     private int _currentPage = 1;
@@ -49,7 +52,7 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     private int _totalRecords = 0;
     private string _errorMessage = string.Empty;
 
-    public SearchAndFollowUpViewModel(IDbContextFactory<DCMSDbContext> contextFactory, IServiceProvider serviceProvider, NotificationService notificationService, Services.CurrentUserService currentUserService, Services.ExcelExportService excelExportService, Services.NumberingService numberingService, Services.RecentItemsService recentItemsService)
+    public SearchAndFollowUpViewModel(IDbContextFactory<DCMSDbContext> contextFactory, IServiceProvider serviceProvider, NotificationService notificationService, CurrentUserService currentUserService, ExcelExportService excelExportService, NumberingService numberingService, RecentItemsService recentItemsService)
     {
         _contextFactory = contextFactory;
         _serviceProvider = serviceProvider;
@@ -58,7 +61,7 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         _excelExportService = excelExportService;
         _numberingService = numberingService;
         _recentItemsService = recentItemsService;
-        _reportingService = serviceProvider.GetService(typeof(Services.ReportingService)) as Services.ReportingService ?? new Services.ReportingService();
+        _reportingService = serviceProvider.GetService(typeof(ReportingService)) as ReportingService ?? new ReportingService();
         _searchResults = new ObservableCollection<object>();
         _availableEngineers = new ObservableCollection<Engineer>();
         _availableYears = new ObservableCollection<int>();
@@ -167,6 +170,12 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     {
         get => _searchSubject;
         set => SetProperty(ref _searchSubject, value);
+    }
+
+    public string SearchSubjectNumber
+    {
+        get => _searchSubjectNumber;
+        set => SetProperty(ref _searchSubjectNumber, value);
     }
 
     public string SearchFrom
@@ -343,7 +352,7 @@ public class SearchAndFollowUpViewModel : ViewModelBase
             detailsView.ShowDialog();
             
             // Add to Recent Items
-            _recentItemsService.AddToRecent(inbound.Id.ToString(), inbound.Subject, Services.RecentItemType.Inbound);
+            _recentItemsService.AddToRecent(inbound.Id.ToString(), inbound.Subject, RecentItemType.Inbound);
         }
         else if (parameter is Outbound outbound)
         {
@@ -351,7 +360,7 @@ public class SearchAndFollowUpViewModel : ViewModelBase
                 "تفاصيل الصادر", MessageBoxButton.OK, MessageBoxImage.Information);
                 
             // Add to Recent Items
-            _recentItemsService.AddToRecent(outbound.Id.ToString(), outbound.Subject, Services.RecentItemType.Outbound);
+            _recentItemsService.AddToRecent(outbound.Id.ToString(), outbound.Subject, RecentItemType.Outbound);
         }
     }
 
@@ -429,6 +438,11 @@ public class SearchAndFollowUpViewModel : ViewModelBase
                 if (!string.IsNullOrWhiteSpace(SearchCode))
                 {
                     query = query.Where(o => (o.Code ?? "").Contains(SearchCode));
+                }
+
+                if (!string.IsNullOrWhiteSpace(SearchSubjectNumber))
+                {
+                    query = query.Where(o => (o.SubjectNumber ?? "").Contains(SearchSubjectNumber));
                 }
 
                 if (!string.IsNullOrWhiteSpace(SearchSubject))
@@ -514,6 +528,11 @@ public class SearchAndFollowUpViewModel : ViewModelBase
                 if (!string.IsNullOrWhiteSpace(SearchCode))
                 {
                     query = query.Where(i => (i.Code ?? "").Contains(SearchCode));
+                }
+
+                if (!string.IsNullOrWhiteSpace(SearchSubjectNumber))
+                {
+                    query = query.Where(i => (i.SubjectNumber ?? "").Contains(SearchSubjectNumber));
                 }
 
                 if (!string.IsNullOrWhiteSpace(SearchSubject))
@@ -657,7 +676,9 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         SearchSubject = string.Empty;
         SearchFrom = string.Empty;
         SearchTo = string.Empty;
+        SearchTo = string.Empty;
         SearchTransferredTo = string.Empty;
+        SearchSubjectNumber = string.Empty;
         _ = ExecuteSearch(null);
     }
 

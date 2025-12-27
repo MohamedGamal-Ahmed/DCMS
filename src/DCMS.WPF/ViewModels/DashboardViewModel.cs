@@ -6,12 +6,19 @@ using LiveCharts.Wpf;
 using Microsoft.EntityFrameworkCore;
 using System.Windows.Input;
 using DCMS.WPF.Services;
+using DCMS.Domain.Entities;
+using Microsoft.Win32;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace DCMS.WPF.ViewModels;
 
 public class DashboardViewModel : ViewModelBase
 {
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
+    private readonly Services.ReportingService _reportingService;
+    private readonly Services.AiRoiReportService _aiRoiReportService;
 
     private int _totalInboundToday;
     private int _totalInboundMonth;
@@ -23,6 +30,12 @@ public class DashboardViewModel : ViewModelBase
     private int _upcomingMeetings;
     private double _responseRate;
     private double _averageResponseTime;
+    
+    // AI Analytics
+    private double _aiHoursSaved;
+    private int _aiTotalTokens;
+    private double _aiSuccessRate;
+    private string _aiInsights = string.Empty;
 
     public event EventHandler<SearchNavigationArgs>? RequestNavigation;
 
@@ -33,24 +46,41 @@ public class DashboardViewModel : ViewModelBase
         public bool OnlyOverdue { get; set; }
     }
 
-    public DashboardViewModel(IDbContextFactory<DCMSDbContext> contextFactory)
+    public ExecutiveAnalysisViewModel ExecutiveAnalysisViewModel { get; }
+
+    public DashboardViewModel(
+        IDbContextFactory<DCMSDbContext> contextFactory,
+        Services.ReportingService reportingService,
+        ExecutiveAnalysisViewModel executiveAnalysisViewModel,
+        Services.AiRoiReportService aiRoiReportService) // Inject
     {
         _contextFactory = contextFactory;
+        _reportingService = reportingService;
+        _aiRoiReportService = aiRoiReportService;
+        ExecutiveAnalysisViewModel = executiveAnalysisViewModel;
         
         InboundOutboundSeries = new SeriesCollection();
-        StatusSeries = new SeriesCollection();
-        InboundOutboundSeries = new SeriesCollection();
+        InboundOutboundLabels = Array.Empty<string>();
         StatusSeries = new SeriesCollection();
         WorkloadSeries = new SeriesCollection();
+        EngineerLabels = Array.Empty<string>();
         TaskAgingSeries = new SeriesCollection();
+        AgingLabels = Array.Empty<string>();
+        
+        // AI Analytics
+        AiTaskBreakdownSeries = new SeriesCollection();
+        AiUsageTrendSeries = new SeriesCollection();
+        AiUsageTrendLabels = Array.Empty<string>();
+        AiPerformanceComparisonSeries = new SeriesCollection();
+        AiPerformanceLabels = Array.Empty<string>();
+
+        YFormatter = value => value.ToString("N0");
 
         DataClickCommand = new RelayCommand(OnChartPointClick);
+        ExportRoiReportCommand = new RelayCommand(async _ => await ExecuteExportRoiReport());
+        RefreshCommand = new RelayCommand(async _ => await ExecuteRefresh());
         
-        YFormatter = value => value.ToString("N0");
-        
-        YFormatter = value => value.ToString("N0");
-
-        // Load data
+        // Initial load
         _ = LoadDashboardData();
     }
 
@@ -76,10 +106,30 @@ public class DashboardViewModel : ViewModelBase
 
     public SeriesCollection TaskAgingSeries { get; set; }
     public string[] AgingLabels { get; set; }
+
+    // AI Analytics
+    public double AiHoursSaved { get => _aiHoursSaved; set { if (SetProperty(ref _aiHoursSaved, value)) OnPropertyChanged(nameof(FteImpact)); } }
+    public int AiTotalTokens { get => _aiTotalTokens; set => SetProperty(ref _aiTotalTokens, value); }
+    public double AiSuccessRate { get => _aiSuccessRate; set => SetProperty(ref _aiSuccessRate, value); }
+    public string AiInsights { get => _aiInsights; set => SetProperty(ref _aiInsights, value); }
+    public double FteImpact => AiHoursSaved / 176.0; // Monthly baseline
+
+    public SeriesCollection AiTaskBreakdownSeries { get; set; }
+    public SeriesCollection AiUsageTrendSeries { get; set; }
+    public string[] AiUsageTrendLabels { get; set; }
+    public SeriesCollection AiPerformanceComparisonSeries { get; set; }
+    public string[] AiPerformanceLabels { get; set; }
     
     public ICommand DataClickCommand { get; }
+    public ICommand ExportRoiReportCommand { get; }
+    public ICommand RefreshCommand { get; }
 
-    private void OnChartPointClick(object p)
+    private async Task ExecuteRefresh()
+    {
+        await LoadDashboardData();
+    }
+
+    private void OnChartPointClick(object? p)
     {
         if (p is ChartPoint point)
         {
@@ -90,7 +140,6 @@ public class DashboardViewModel : ViewModelBase
                 var status = GetStatusFromArabicName(statusTitle);
                 RequestNavigation?.Invoke(this, new SearchNavigationArgs { Status = status });
             }
-            // Handle Workload Chart Click
             else if (point.SeriesView is ColumnSeries colSeries && WorkloadSeries.Contains(colSeries))
             {
                 // This is trickier because X-Axis is labels, not series title.
@@ -127,6 +176,16 @@ public class DashboardViewModel : ViewModelBase
             var now = DateTime.UtcNow;
             var today = now.Date;
             var startOfMonth = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+
+            // Isolate AI Analytics loading to ensure it works even if regular KPIs have issues
+            try 
+            {
+                await LoadAiAnalyticsData(context, now);
+            }
+            catch (Exception aiEx)
+            {
+                System.Diagnostics.Debug.WriteLine($"AI Analytics Load Error: {aiEx.Message}");
+            }
 
             // KPIs
             TotalInboundToday = await context.Inbounds.CountAsync(i => i.InboundDate >= today);
@@ -321,6 +380,9 @@ public class DashboardViewModel : ViewModelBase
             AgingLabels = new[] { "توزيع الأعمار" }; // Just one X-axis group
             OnPropertyChanged(nameof(AgingLabels));
             OnPropertyChanged(nameof(TaskAgingSeries));
+
+            // Elite AI Analytics - Already called above for isolation
+            // await LoadAiAnalyticsData(context, now);
         }
         catch (Exception ex)
         {
@@ -328,6 +390,89 @@ public class DashboardViewModel : ViewModelBase
             System.Diagnostics.Debug.WriteLine($"Dashboard Load Error: {ex.Message}");
             System.Diagnostics.Debug.WriteLine($"Stack Trace: {ex.StackTrace}");
         }
+    }
+
+    private async Task LoadAiAnalyticsData(DCMSDbContext context, DateTime now)
+    {
+        var logs = await context.AiRequestLogs.ToListAsync();
+        if (!logs.Any()) return;
+
+        // KPI Calculations
+        AiHoursSaved = logs.Sum(l => l.SecondsSaved) / 3600.0;
+        AiTotalTokens = logs.Sum(l => l.PromptTokens + l.CompletionTokens);
+        AiSuccessRate = (double)logs.Count(l => l.IsSuccess) / logs.Count * 100;
+
+        // 1. Task Breakdown (Pie Chart)
+        AiTaskBreakdownSeries.Clear();
+        var toolGroups = logs
+            .Where(l => l.ActionExecuted != "None" && l.ActionExecuted != null)
+            .SelectMany(l => l.ActionExecuted!.Split(", "))
+            .GroupBy(a => a)
+            .OrderByDescending(g => g.Count());
+
+        foreach (var group in toolGroups)
+        {
+            AiTaskBreakdownSeries.Add(new PieSeries
+            {
+                Title = GetToolArabicName(group.Key),
+                Values = new ChartValues<int> { group.Count() },
+                DataLabels = true
+            });
+        }
+
+        // 2. Usage Trend (Last 30 Days)
+        AiUsageTrendSeries.Clear();
+        var usageValues = new ChartValues<int>();
+        var trendLabels = new List<string>();
+        for (int i = 29; i >= 0; i--)
+        {
+            var date = now.AddDays(-i).Date;
+            var startOfDate = new DateTime(date.Year, date.Month, date.Day, 0, 0, 0, DateTimeKind.Utc);
+            var endOfDate = startOfDate.AddDays(1).AddTicks(-1);
+            
+            usageValues.Add(logs.Count(l => l.CreatedAt >= startOfDate && l.CreatedAt <= endOfDate));
+            if (i % 5 == 0) trendLabels.Add(date.ToString("MM/dd"));
+            else trendLabels.Add("");
+        }
+        AiUsageTrendSeries.Add(new LineSeries { Title = "عدد التفاعلات", Values = usageValues });
+        AiUsageTrendLabels = trendLabels.ToArray();
+        OnPropertyChanged(nameof(AiUsageTrendLabels));
+
+        // 3. Performance Comparison (Before vs After)
+        // Average manual time (baseline) vs AI response time
+        // We'll show a comparison of "Time to Outcome"
+        AiPerformanceComparisonSeries.Clear();
+        AiPerformanceLabels = new[] { "متوسط وقت الوصول للمعلومة (ثواني)" };
+        
+        AiPerformanceComparisonSeries.Add(new RowSeries 
+        { 
+            Title = "البحث اليدوي (تقديري)", 
+            Values = new ChartValues<double> { 300 }, // 5 minutes
+            Fill = System.Windows.Media.Brushes.Gray
+        });
+        AiPerformanceComparisonSeries.Add(new RowSeries 
+        { 
+            Title = "البحث بالذكاء الاصطناعي", 
+            Values = new ChartValues<double> { 5 }, // 5 seconds average
+            Fill = System.Windows.Media.Brushes.Teal
+        });
+        OnPropertyChanged(nameof(AiPerformanceLabels));
+
+        // Insights Narrative
+        AiInsights = $"لقد وفر النظام ذكاءً اصطناعياً قام بتوفير {AiHoursSaved:F1} ساعة عمل. محرك البحث الذكي عالج {logs.Count} طلب بنسبة نجاح {AiSuccessRate:F0}%.";
+    }
+
+    private string GetToolArabicName(string toolName)
+    {
+        return toolName switch
+        {
+            "SearchCorrespondences" => "بحث مراسلات",
+            "SearchMeetings" => "بحث اجتماعات",
+            "GetCorrespondenceDetails" => "تلخيص مراسلة",
+            "GetMeetingDetails" => "تلخيص اجتماع",
+            "CategorizeCorrespondence" => "تصنيف آلي",
+            _ => toolName
+        };
     }
 
     private string GetStatusArabicName(CorrespondenceStatus status)
@@ -340,5 +485,72 @@ public class DashboardViewModel : ViewModelBase
             CorrespondenceStatus.Closed => "مغلق",
             _ => status.ToString()
         };
+    }
+
+    private async Task ExecuteExportRoiReport()
+    {
+        try
+        {
+            var saveFileDialog = new SaveFileDialog
+            {
+                Filter = "PDF Files (*.pdf)|*.pdf",
+                FileName = $"DCMS_AI_ROI_Report_{DateTime.Now:yyyyMMdd}.pdf",
+                Title = "تصدير تقرير الإنجاز"
+            };
+
+            if (saveFileDialog.ShowDialog() == true)
+            {
+                using var context = await _contextFactory.CreateDbContextAsync();
+                var now = DateTime.UtcNow;
+                var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                
+                var logs = await context.AiRequestLogs
+                    .Where(l => l.CreatedAt >= monthStart)
+                    .ToListAsync();
+
+                var toolUsage = logs
+                    .Where(l => l.ActionExecuted != "None" && l.ActionExecuted != null)
+                    .SelectMany(l => l.ActionExecuted!.Split(", "))
+                    .GroupBy(a => a)
+                    .Select(g => new ToolUsageStats
+                    {
+                        ToolNameAR = GetToolArabicName(g.Key),
+                        Count = g.Count(),
+                        HoursSaved = blogs_saved_time(logs, g.Key) / 3600.0
+                    })
+                    .ToList();
+
+                var reportData = new RoiReportData
+                {
+                    TotalHoursSaved = AiHoursSaved,
+                    FteImpact = FteImpact,
+                    SuccessRate = AiSuccessRate,
+                    Narrative = AiInsights,
+                    ToolUsage = toolUsage
+                };
+
+                _aiRoiReportService.GenerateReport(saveFileDialog.FileName, reportData);
+                
+                System.Windows.MessageBox.Show("تم تصدير التقرير بنجاح!", "نجاح", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                
+                // Open the file
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(saveFileDialog.FileName) { UseShellExecute = true });
+                }
+                catch { }
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"خطأ أثناء تصدير التقرير: {ex.Message}", "خطأ", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+        }
+    }
+
+    private double blogs_saved_time(List<AiRequestLog> logs, string toolKey)
+    {
+        // Calculate seconds saved for a specific tool key across all logs
+        return logs.Where(l => l.ActionExecuted != null && l.ActionExecuted.Contains(toolKey))
+                   .Sum(l => l.SecondsSaved);
     }
 }

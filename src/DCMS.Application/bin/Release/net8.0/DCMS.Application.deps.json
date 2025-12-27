@@ -10,7 +10,7 @@
         "dependencies": {
           "DCMS.Domain": "1.0.0",
           "FluentValidation": "12.1.0",
-          "Microsoft.NET.ILLink.Tasks": "8.0.22"
+          "Microsoft.NET.ILLink.Tasks": "8.0.15"
         },
         "runtime": {
           "DCMS.Application.dll": {}
@@ -24,7 +24,7 @@
           }
         }
       },
-      "Microsoft.NET.ILLink.Tasks/8.0.22": {},
+      "Microsoft.NET.ILLink.Tasks/8.0.15": {},
       "DCMS.Domain/1.0.0": {
         "runtime": {
           "DCMS.Domain.dll": {
@@ -48,12 +48,12 @@
       "path": "fluentvalidation/12.1.0",
       "hashPath": "fluentvalidation.12.1.0.nupkg.sha512"
     },
-    "Microsoft.NET.ILLink.Tasks/8.0.22": {
+    "Microsoft.NET.ILLink.Tasks/8.0.15": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-MhcMithKEiyyNkD2ZfbDZPmcOdi0GheGfg8saEIIEfD/fol3iHmcV8TsZkD4ZYz5gdUuoX4YtlVySUU7Sxl9SQ==",
-      "path": "microsoft.net.illink.tasks/8.0.22",
-      "hashPath": "microsoft.net.illink.tasks.8.0.22.nupkg.sha512"
+      "sha512": "sha512-s4eXlcRGyHeCgFUGQnhq0e/SCHBPp0jOHgMqZg3fQ2OCHJSm1aOUhI6RFWuVIcEb9ig2WgI2kWukk8wu72EbUQ==",
+      "path": "microsoft.net.illink.tasks/8.0.15",
+      "hashPath": "microsoft.net.illink.tasks.8.0.15.nupkg.sha512"
     },
     "DCMS.Domain/1.0.0": {
       "type": "project",

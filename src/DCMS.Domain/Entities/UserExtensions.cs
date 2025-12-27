@@ -33,7 +33,8 @@ public static class UserExtensions
     public static bool CanAddInbound(this User user)
     {
         return user.Role == UserRole.Admin || 
-               user.Role == UserRole.FollowUpStaff;
+               user.Role == UserRole.FollowUpStaff ||
+               user.Role == UserRole.OfficeManager;
     }
 
     /// <summary>
@@ -44,7 +45,8 @@ public static class UserExtensions
     public static bool CanAddOutbound(this User user)
     {
         return user.Role == UserRole.Admin || 
-               user.Role == UserRole.FollowUpStaff;
+               user.Role == UserRole.FollowUpStaff ||
+               user.Role == UserRole.OfficeManager;
     }
 
     /// <summary>
@@ -69,5 +71,13 @@ public static class UserExtensions
     public static bool IsTechnicalManager(this User user)
     {
         return user.Role == UserRole.TechnicalManager;
+    }
+
+    /// <summary>
+    /// Check if user is an Office Manager
+    /// </summary>
+    public static bool IsOfficeManager(this User user)
+    {
+        return user.Role == UserRole.OfficeManager;
     }
 }

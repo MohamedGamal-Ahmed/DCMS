@@ -4,17 +4,17 @@
 winexe
 C#
 .cs
-d:\MO-Gamal\Projects\DCMS\src\DCMS.WPF\obj\Debug\net8.0-windows\
+E:\Projects\21-12-2025\DCMS\src\DCMS.WPF\obj\Debug\net8.0-windows\
 DCMS.WPF
 none
 false
 TRACE;DEBUG;NET;NET8_0;NETCOREAPP
-d:\MO-Gamal\Projects\DCMS\src\DCMS.WPF\App.xaml
-31649831183
-24638278627
-78-1883891758
-238-84267001
-Controls\EngineerSelectorControl.xaml;Controls\GlobalSearchControl.xaml;Controls\RecentItemsControl.xaml;MainWindow.xaml;Views\AddMeetingDialog.xaml;Views\AuditLogDetailsDialog.xaml;Views\AuditLogView.xaml;Views\BackupView.xaml;Views\CodesManagerView.xaml;Views\ContractInboundView.xaml;Views\DashboardView.xaml;Views\Dialogs\AboutDialog.xaml;Views\Dialogs\AddEditUserDialog.xaml;Views\Dialogs\CodeEditorDialog.xaml;Views\Dialogs\UpdateDialog.xaml;Views\EditFollowUpDialog.xaml;Views\EmailInboundView.xaml;Views\HelpView.xaml;Views\ImportView.xaml;Views\InboundDetailsView.xaml;Views\InboundTypeSelectorView.xaml;Views\InboundView.xaml;Views\LoginView.xaml;Views\MeetingAgendaView.xaml;Views\MissionInboundView.xaml;Views\PostaInboundView.xaml;Views\PostaOutboundView.xaml;Views\ReportingView.xaml;Views\RequestInboundView.xaml;Views\SearchAndFollowUpView.xaml;Views\UserManagementView.xaml;
+E:\Projects\21-12-2025\DCMS\src\DCMS.WPF\App.xaml
+33522800859
+22-567029547
+83321845874
+259-1841838518
+Controls\EngineerSelectorControl.xaml;Controls\GlobalSearchControl.xaml;Controls\RecentItemsControl.xaml;MainWindow.xaml;Views\AddMeetingDialog.xaml;Views\AiChatView.xaml;Views\AuditLogDetailsDialog.xaml;Views\AuditLogView.xaml;Views\BackupView.xaml;Views\CodesManagerView.xaml;Views\ContractInboundView.xaml;Views\DashboardView.xaml;Views\Dialogs\AboutDialog.xaml;Views\Dialogs\AddEditUserDialog.xaml;Views\Dialogs\CodeEditorDialog.xaml;Views\Dialogs\UpdateDialog.xaml;Views\EditFollowUpDialog.xaml;Views\EmailInboundView.xaml;Views\ExecutiveAnalysisView.xaml;Views\HelpView.xaml;Views\ImportView.xaml;Views\InboundDetailsView.xaml;Views\InboundTypeSelectorView.xaml;Views\InboundView.xaml;Views\LoginView.xaml;Views\MeetingAgendaView.xaml;Views\MissionInboundView.xaml;Views\PostaInboundView.xaml;Views\PostaOutboundView.xaml;Views\ReportingView.xaml;Views\RequestInboundView.xaml;Views\SearchAndFollowUpView.xaml;Views\UserManagementView.xaml;
 
 False
 

@@ -13,6 +13,12 @@ public class Meeting
     public string? Attendees { get; set; } // Comma-separated names
     public MeetingType MeetingType { get; set; } = MeetingType.Meeting;
 
+    // New Analysis Fields
+    public bool IsOnline { get; set; }
+    public string? Country { get; set; }        // e.g. Jordan, Ghana
+    public string? RelatedProject { get; set; } // e.g. Dabaa
+    public string? RelatedPartner { get; set; } // e.g. Samsung
+
     // Recurrence
     public bool IsRecurring { get; set; }
     public RecurrenceType RecurrenceType { get; set; } = RecurrenceType.None;
