@@ -2,6 +2,8 @@
 using System.Windows.Controls;
 using System.Windows.Media;
 using DCMS.Domain.Entities;
+using DCMS.Domain.Enums;
+using DCMS.Infrastructure.Data;
 using DCMS.WPF.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
@@ -60,8 +62,8 @@ public partial class MainWindow : Window
         notificationTimer.Tick += (s, e) => UpdateNotifications();
         notificationTimer.Start();
         
-        // Load Dashboard by default
-        LoadDashboard();
+        // Load Command Center by default (main landing page after login)
+        LoadCommandCenter();
         
         // Initial check
         UpdateNotifications();
@@ -69,10 +71,18 @@ public partial class MainWindow : Window
 
     private void ApplyRoleBasedPermissions()
     {
+        var role = _currentUser.Role;
+
         // Hide User Management button for non-Admin
         if (!_currentUser.CanManageUsers())
         {
             btnUsers.Visibility = Visibility.Collapsed;
+        }
+
+        // Hide Engineer Management button if user cannot manage engineers
+        if (!_currentUser.CanManageEngineers())
+        {
+            btnEngineers.Visibility = Visibility.Collapsed;
         }
         
         // Hide Inbound and Outbound buttons for users who cannot add correspondence
@@ -87,15 +97,20 @@ public partial class MainWindow : Window
             btnOutbound.Visibility = Visibility.Collapsed;
         }
 
-        // Hide Audit Log & Reporting for non-Admin
-        if (!_currentUser.CanManageUsers())
+        // Hide Audit Log for users who shouldn't see it (Only Admin/OfficeManager can see Audit Log)
+        if (role != UserRole.Admin && role != UserRole.OfficeManager)
         {
             btnAuditLog.Visibility = Visibility.Collapsed;
+        }
+
+        // Only Admin and OfficeManager can see reporting
+        if (role != UserRole.Admin && role != UserRole.OfficeManager)
+        {
             btnReporting.Visibility = Visibility.Collapsed;
         }
 
         // Hide Backup for non-Admin
-        if (_currentUser.Role != Domain.Enums.UserRole.Admin)
+        if (role != UserRole.Admin)
         {
             btnBackup.Visibility = Visibility.Collapsed;
             btnImport.Visibility = Visibility.Collapsed;
@@ -239,16 +254,29 @@ public partial class MainWindow : Window
         var searchView = _serviceProvider.GetRequiredService<Views.SearchAndFollowUpView>();
         if (searchView.DataContext is ViewModels.SearchAndFollowUpViewModel searchVm)
         {
-            searchVm.ApplyDashboardFilters(args.Status, args.Engineer, args.OnlyOverdue);
+            searchVm.ApplyDashboardFilters(args.Status, args.Engineer, args.OnlyOverdue, args.FromDate, args.ToDate, args.Entity, args.OnlyOutbound);
         }
         ContentArea.Content = searchView;
         HighlightButton(btnSearch);
+    }
+
+    private void LoadCommandCenter()
+    {
+        var aiChatView = _serviceProvider.GetRequiredService<Views.AiChatView>();
+        ContentArea.Content = aiChatView;
+        HighlightButton(btnCommandCenter);
     }
 
     private void BtnDashboard_Click(object sender, RoutedEventArgs e)
     {
         LoadDashboard();
     }
+
+    private void BtnCommandCenter_Click(object sender, RoutedEventArgs e)
+    {
+        LoadCommandCenter();
+    }
+
 
     private void BtnInbound_Click(object sender, RoutedEventArgs e)
     {
@@ -292,6 +320,13 @@ public partial class MainWindow : Window
         HighlightButton(btnUsers);
     }
 
+    private void BtnEngineers_Click(object sender, RoutedEventArgs e)
+    {
+        var view = _serviceProvider.GetRequiredService<Views.EngineerManagementView>();
+        ContentArea.Content = view;
+        HighlightButton(btnEngineers);
+    }
+
     private void BtnAuditLog_Click(object sender, RoutedEventArgs e)
     {
         var view = _serviceProvider.GetRequiredService<Views.AuditLogView>();
@@ -304,7 +339,7 @@ public partial class MainWindow : Window
     private void BtnReporting_Click(object sender, RoutedEventArgs e)
     {
         // Double check permission
-        if (_currentUser.Role != Domain.Enums.UserRole.Admin)
+        if (_currentUser.Role != Domain.Enums.UserRole.Admin && _currentUser.Role != Domain.Enums.UserRole.OfficeManager)
         {
             MessageBox.Show("عذراً، التقارير متاحة للمسؤولين فقط", "صلاحيات غير كافية", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
@@ -386,15 +421,21 @@ public partial class MainWindow : Window
     private void HighlightButton(Button selectedButton)
     {
         // Reset all buttons
+        btnCommandCenter.Background = System.Windows.Media.Brushes.Transparent;
         btnDashboard.Background = System.Windows.Media.Brushes.Transparent;
         btnInbound.Background = System.Windows.Media.Brushes.Transparent;
         btnOutbound.Background = System.Windows.Media.Brushes.Transparent;
         btnCalendar.Background = System.Windows.Media.Brushes.Transparent;
         btnSearch.Background = System.Windows.Media.Brushes.Transparent;
         btnUsers.Background = System.Windows.Media.Brushes.Transparent;
-        btnUsers.Background = System.Windows.Media.Brushes.Transparent;
+        btnEngineers.Background = System.Windows.Media.Brushes.Transparent;
         btnAuditLog.Background = System.Windows.Media.Brushes.Transparent;
         btnReporting.Background = System.Windows.Media.Brushes.Transparent;
+        btnBackup.Background = System.Windows.Media.Brushes.Transparent;
+        btnImport.Background = System.Windows.Media.Brushes.Transparent;
+        btnHelp.Background = System.Windows.Media.Brushes.Transparent;
+        
+        if (selectedButton == null) return;
 
         // Highlight selected
         selectedButton.Background = new System.Windows.Media.SolidColorBrush(
@@ -431,8 +472,23 @@ public partial class MainWindow : Window
             }
             else if (item.Type == ViewModels.SearchResultType.Outbound && item.OriginalObject is Outbound outbound)
             {
-                 MessageBox.Show($"تفاصيل الصادر:\nرقم الموضوع: {outbound.SubjectNumber}\nالكود: {outbound.Code}\nالموضوع: {outbound.Subject}", 
-                    "تفاصيل المراسلة", MessageBoxButton.OK, MessageBoxImage.Information);
+                 // Create View and ViewModel
+                 var vm = new ViewModels.OutboundDetailsViewModel(
+                     _serviceProvider.GetRequiredService<IDbContextFactory<DCMS.Infrastructure.Data.DCMSDbContext>>(),
+                     _serviceProvider,
+                     _serviceProvider.GetRequiredService<Services.CurrentUserService>(),
+                     outbound);
+                     
+                 var view = new Views.OutboundDetailsView { DataContext = vm, Owner = this };
+                 
+                 vm.RequestClose += () => view.Close();
+                 vm.RequestNavigationToInbound += (inboundId) => 
+                 {
+                     view.Close();
+                     OpenInboundDetailsById(inboundId.ToString());
+                 };
+                 
+                 view.ShowDialog();
 
                  // Add to Recent Items
                  _recentItemsVm.AddToRecent(outbound.Id.ToString(), outbound.Subject, Services.RecentItemType.Outbound);

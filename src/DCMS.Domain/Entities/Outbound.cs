@@ -15,6 +15,8 @@ public class Outbound
     public string? TransferredTo { get; set; } // محول إلى
     public DateTime OutboundDate { get; set; }
     public List<string> AttachmentUrls { get; set; } = new();
+    public string? OriginalAttachmentUrl { get; set; } // مرفق الصادر الأصلي
+    public string? ReplyAttachmentUrl { get; set; } // مرفق الرد (إن وجد)
     public int? CreatedByUserId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

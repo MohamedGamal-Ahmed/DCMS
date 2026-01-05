@@ -44,30 +44,34 @@
                                Margin="0,5,0,0"/>
                 </StackPanel>
 
-                <!-- Navigation Buttons -->
                 <StackPanel Grid.Row="1" Margin="0,20,0,0">
+                    
+                    <Button x:Name="btnCommandCenter"
+                            Content="🤖  مركز القيادة"
+                            Style="{DynamicResource NavButtonStyle}"
+                            Margin="0,10,0,0"
+                            Click="BtnCommandCenter_Click"/>
+
                     <Button x:Name="btnDashboard"
                             Content="🏠  لوحة القيادة"
                             Style="{DynamicResource NavButtonStyle}"
                             Click="BtnDashboard_Click"/>
-                    
+
                     <Button x:Name="btnInbound"
                             Content="📥  المراسلات الواردة"
                             Style="{DynamicResource NavButtonStyle}"
                             Click="BtnInbound_Click"/>
-                    
+
                     <Button x:Name="btnOutbound"
                             Content="📤  المراسلات الصادرة"
                             Style="{DynamicResource NavButtonStyle}"
                             Click="BtnOutbound_Click"/>
-                    
-                    <!-- Contracts Button Removed -->
-                    
+
                     <Button x:Name="btnCalendar"
                             Content="📅  أجندة الاجتماعات"
                             Style="{DynamicResource NavButtonStyle}"
                             Click="BtnCalendar_Click"/>
-                    
+
                     <Button x:Name="btnSearch"
                             Content="🔍  البحث"
                             Style="{DynamicResource NavButtonStyle}"
@@ -77,6 +81,11 @@
                             Content="👥  إدارة المستخدمين"
                             Style="{DynamicResource NavButtonStyle}"
                             Click="BtnUsers_Click"/>
+
+                    <Button x:Name="btnEngineers"
+                            Content="👷  إدارة المهندسين"
+                            Style="{DynamicResource NavButtonStyle}"
+                            Click="BtnEngineers_Click"/>
 
                     <Button x:Name="btnAuditLog"
                             Content="📋  سجل العمليات"

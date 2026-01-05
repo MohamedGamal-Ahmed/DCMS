@@ -19,6 +19,9 @@ public class CurrentUserService : ICurrentUserService
     public bool IsLoggedIn => _currentUser != null;
 
     public string CurrentUserName => _currentUser?.Username ?? "System";
+    public string? CurrentUserFullName => _currentUser?.FullName; // Arabic full name for filtering
+    public int? CurrentUserId => _currentUser?.Id;
+    public string? CurrentUserRole => _currentUser?.Role.ToString();
 
     public void SetCurrentUser(User user)
     {

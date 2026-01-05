@@ -3,6 +3,9 @@ using System.Windows;
 using System.Windows.Input;
 using DCMS.Domain.Entities;
 using DCMS.Domain.Enums;
+using Microsoft.Extensions.DependencyInjection;
+using DCMS.Infrastructure.Services;
+using DCMS.WPF.Services;
 using DCMS.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -13,8 +16,8 @@ namespace DCMS.WPF.ViewModels;
 public class EmailInboundViewModel : ViewModelBase
 {
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
-    private readonly Services.NotificationService _notificationService;
-    private readonly Services.NumberingService _numberingService;
+    private readonly NotificationService _notificationService;
+    private readonly NumberingService _numberingService;
     private string _subject = string.Empty;
     private string _from = string.Empty;
     private string _to = string.Empty;
@@ -26,7 +29,7 @@ public class EmailInboundViewModel : ViewModelBase
     private string _status = "جديد";
     private bool _isSaving;
 
-    public EmailInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, Services.NotificationService notificationService, Services.NumberingService numberingService)
+    public EmailInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, NotificationService notificationService, NumberingService numberingService)
     {
         _contextFactory = contextFactory;
         _notificationService = notificationService;
@@ -103,6 +106,13 @@ public class EmailInboundViewModel : ViewModelBase
         IsSaving = true;
         try
         {
+            if (!ResponsibleEngineerSelector.SelectedEngineers.Any())
+            {
+                MessageBox.Show("يرجى اختيار مهندس مسئول واحد على الأقل.", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+                IsSaving = false;
+                return;
+            }
+
             // Generate number
             var generatedNumber = await _numberingService.GenerateNextInboundNumberAsync();
             
@@ -119,6 +129,7 @@ public class EmailInboundViewModel : ViewModelBase
                 InboundDate = DateTime.UtcNow,
                 Status = statusEnum,
                 AttachmentUrl = AttachmentUrl,
+                ResponsibleEngineer = string.Join(", ", ResponsibleEngineerSelector.SelectedEngineers.Select(e => e.FullName)),
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow,
                 Reply = $"To: {To}\nCC: {CC}\nBody: {Body}\nRef: {PreviousEmailReference}\nVisa: {VisaText}"

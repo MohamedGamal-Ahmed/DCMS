@@ -12,6 +12,8 @@
             <converters:BoolToVisibilityConverter x:Key="BoolToVisConverter"/>
             <converters:BoolToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
             <converters:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter"/>
+            <converters:StringToVisibilityConverter x:Key="StringToVisibilityConverter"/>
+            <converters:PercentageConverter x:Key="PercentageConverter"/>
             
             <!-- Navigation Button Style -->
             <Style x:Key="NavButtonStyle" TargetType="Button">

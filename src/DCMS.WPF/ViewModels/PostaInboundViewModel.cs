@@ -5,8 +5,14 @@ using DCMS.Domain.Entities;
 using DCMS.Domain.Enums;
 using DCMS.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
-using DCMS.WPF.Services;
 using Microsoft.Extensions.DependencyInjection;
+using DCMS.Infrastructure.Services;
+using DCMS.WPF.Services;
+
+using System.Linq;
+using System.Timers;
+using DCMS.Application.DTOs;
+using DCMS.Application.Interfaces;
 
 namespace DCMS.WPF.ViewModels;
 
@@ -27,6 +33,9 @@ public class PostaInboundViewModel : ViewModelBase
     private string _status = "جديد";
     private string _attachmentUrl = string.Empty;
     private bool _isSaving;
+    private readonly System.Timers.Timer? _debounceTimer;
+    private string _duplicateWarning = string.Empty;
+    private List<AiSearchResultDto> _similarItems = new();
 
     private readonly IServiceProvider _serviceProvider;
 
@@ -45,6 +54,11 @@ public class PostaInboundViewModel : ViewModelBase
         
         ResponsibleEngineerSelector = new EngineerSelectorViewModel(_contextFactory, responsibleEngineersOnly: true);
         
+        // Setup Debounce Timer for Duplicate Detection
+        _debounceTimer = new System.Timers.Timer(500); // 500ms debounce
+        _debounceTimer.AutoReset = false;
+        _debounceTimer.Elapsed += async (s, e) => await CheckForDuplicates();
+
         // Generate auto-number
         LoadNextSubjectNumber();
     }
@@ -59,7 +73,22 @@ public class PostaInboundViewModel : ViewModelBase
     public string Code { get => _code; set => SetProperty(ref _code, value?.ToUpperInvariant() ?? string.Empty); }
     public string FromEntity { get => _fromEntity; set => SetProperty(ref _fromEntity, value); }
     public string FromEngineer { get => _fromEngineer; set => SetProperty(ref _fromEngineer, value); }
-    public string Subject { get => _subject; set => SetProperty(ref _subject, value); }
+    public string Subject 
+    { 
+        get => _subject; 
+        set 
+        {
+            if (SetProperty(ref _subject, value))
+            {
+                // Trigger debounce timer
+                _debounceTimer?.Stop();
+                _debounceTimer?.Start();
+            }
+        } 
+    }
+    
+    public string DuplicateWarning { get => _duplicateWarning; set => SetProperty(ref _duplicateWarning, value); }
+    public List<AiSearchResultDto> SimilarItems { get => _similarItems; set => SetProperty(ref _similarItems, value); }
     public DateTime InboundDate { get => _inboundDate; set => SetProperty(ref _inboundDate, value); }
     public string Reply { get => _reply; set => SetProperty(ref _reply, value); }
     public string Status { get => _status; set => SetProperty(ref _status, value); }
@@ -94,7 +123,7 @@ public class PostaInboundViewModel : ViewModelBase
     public ICommand ClearCommand { get; }
     public ICommand ManageCodesCommand { get; }
 
-    public bool IsAdmin => _currentUserService.CurrentUser?.Role == UserRole.Admin;
+    public bool IsAdmin => _currentUserService.CurrentUser?.Role == UserRole.Admin || _currentUserService.CurrentUser?.Role == UserRole.OfficeManager;
 
     private void ExecuteManageCodes(object? parameter)
     {
@@ -110,6 +139,13 @@ public class PostaInboundViewModel : ViewModelBase
         IsSaving = true;
         try
         {
+            if (!ResponsibleEngineerSelector.SelectedEngineers.Any())
+            {
+                MessageBox.Show("يرجى اختيار مهندس مسئول واحد على الأقل.", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+                IsSaving = false;
+                return;
+            }
+
             // Generate number on save
             var generatedNumber = await _numberingService.GenerateNextInboundNumberAsync();
             SubjectNumber = generatedNumber;
@@ -130,6 +166,7 @@ public class PostaInboundViewModel : ViewModelBase
                 Reply = Reply,
                 Status = statusEnum,
                 AttachmentUrl = AttachmentUrl,
+                ResponsibleEngineer = string.Join(", ", ResponsibleEngineerSelector.SelectedEngineers.Select(e => e.FullName)),
                 CreatedByUserId = _currentUserService.CurrentUser?.Id,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
@@ -190,6 +227,42 @@ public class PostaInboundViewModel : ViewModelBase
         ResponsibleEngineerSelector.SelectedEngineers.Clear();
         Status = "جديد";
         AttachmentUrl = string.Empty;
+        DuplicateWarning = string.Empty;
+        SimilarItems.Clear();
         LoadNextSubjectNumber();
+    }
+
+    private async Task CheckForDuplicates()
+    {
+        if (string.IsNullOrWhiteSpace(Subject) || Subject.Length < 3)
+        {
+            DuplicateWarning = string.Empty;
+            return;
+        }
+
+        try
+        {
+            // We need to resolve ICorrespondenceService
+            using var scope = _serviceProvider.CreateScope();
+            var service = scope.ServiceProvider.GetRequiredService<ICorrespondenceService>();
+            
+            var matches = await service.GetSimilarInboundsAsync(Subject);
+            
+            if (matches.Any())
+            {
+                SimilarItems = matches;
+                var first = matches.First();
+                DuplicateWarning = $"⚠️ تنبيه: يوجد موضوع مشابه مسجل برقم ({first.SubjectNumber}) بتاريخ {first.Date}";
+            }
+            else
+            {
+                DuplicateWarning = string.Empty;
+                SimilarItems.Clear();
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Duplicate check error: {ex.Message}");
+        }
     }
 }

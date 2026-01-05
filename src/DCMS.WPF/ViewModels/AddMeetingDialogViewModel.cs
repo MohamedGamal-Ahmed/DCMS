@@ -23,6 +23,13 @@ public class AddMeetingDialogViewModel : ViewModelBase
     private RecurrenceType _recurrenceType = RecurrenceType.None;
     private DateTime? _recurrenceEndDate;
     private int? _reminderMinutes = 15;
+    private int _meetingTypeIndex = 0;
+
+    // New Fields
+    private bool _isOnline;
+    private string _country = string.Empty;
+    private string _relatedProject = string.Empty;
+    private string _relatedPartner = string.Empty;
 
     public AddMeetingDialogViewModel(DCMSDbContext context, NotificationService notificationService)
     {
@@ -36,31 +43,10 @@ public class AddMeetingDialogViewModel : ViewModelBase
 
     public string DialogTitle => IsEditMode ? "تعديل اجتماع" : "إضافة اجتماع جديد";
 
-    private int _meetingTypeIndex = 0;
-
     public int MeetingTypeIndex
     {
         get => _meetingTypeIndex;
         set => SetProperty(ref _meetingTypeIndex, value);
-    }
-
-    public void LoadMeeting(Meeting meeting)
-    {
-        _existingMeeting = meeting;
-        Title = meeting.Title;
-        Description = meeting.Description ?? string.Empty;
-        StartDate = meeting.StartDateTime.ToLocalTime().Date;
-        _startTime = meeting.StartDateTime.ToLocalTime().TimeOfDay;
-        _endTime = meeting.EndDateTime.ToLocalTime().TimeOfDay;
-        Location = meeting.Location ?? string.Empty;
-        Attendees = meeting.Attendees ?? string.Empty;
-        MeetingTypeIndex = (int)meeting.MeetingType;
-        _recurrenceType = meeting.RecurrenceType;
-        RecurrenceEndDate = meeting.RecurrenceEndDate?.ToLocalTime();
-        _reminderMinutes = meeting.ReminderMinutesBefore;
-        
-        OnPropertyChanged(nameof(DialogTitle));
-        OnPropertyChanged(nameof(IsEditMode));
     }
 
     public string Title
@@ -105,6 +91,30 @@ public class AddMeetingDialogViewModel : ViewModelBase
         set => SetProperty(ref _attendees, value);
     }
 
+    public bool IsOnline
+    {
+        get => _isOnline;
+        set => SetProperty(ref _isOnline, value);
+    }
+
+    public string Country
+    {
+        get => _country;
+        set => SetProperty(ref _country, value);
+    }
+
+    public string RelatedProject
+    {
+        get => _relatedProject;
+        set => SetProperty(ref _relatedProject, value);
+    }
+
+    public string RelatedPartner
+    {
+        get => _relatedPartner;
+        set => SetProperty(ref _relatedPartner, value);
+    }
+
     public RecurrenceType RecurrenceType
     {
         get => _recurrenceType;
@@ -136,6 +146,38 @@ public class AddMeetingDialogViewModel : ViewModelBase
 
     public bool DialogResult { get; private set; }
 
+    public void LoadMeeting(Meeting meeting)
+    {
+        _existingMeeting = meeting;
+        Title = meeting.Title;
+        Description = meeting.Description ?? string.Empty;
+        StartDate = meeting.StartDateTime.ToLocalTime().Date;
+        _startTime = meeting.StartDateTime.ToLocalTime().TimeOfDay;
+        _endTime = meeting.EndDateTime.ToLocalTime().TimeOfDay;
+        Location = meeting.Location ?? string.Empty;
+        Attendees = meeting.Attendees ?? string.Empty;
+        MeetingTypeIndex = (int)meeting.MeetingType;
+        
+        // Load New Fields
+        IsOnline = meeting.IsOnline;
+        Country = meeting.Country ?? string.Empty;
+        RelatedProject = meeting.RelatedProject ?? string.Empty;
+        RelatedPartner = meeting.RelatedPartner ?? string.Empty;
+
+        _recurrenceType = meeting.RecurrenceType;
+        RecurrenceEndDate = meeting.RecurrenceEndDate?.ToLocalTime();
+        _reminderMinutes = meeting.ReminderMinutesBefore;
+        
+        OnPropertyChanged(nameof(DialogTitle));
+        OnPropertyChanged(nameof(IsEditMode));
+    }
+
+    public void SetDefaultDate(DateTime displayedMonth)
+    {
+        // Set the date to the first day of the displayed month
+        StartDate = new DateTime(displayedMonth.Year, displayedMonth.Month, 1);
+    }
+
     private bool CanSave(object? parameter)
     {
         return !string.IsNullOrWhiteSpace(Title);
@@ -147,12 +189,18 @@ public class AddMeetingDialogViewModel : ViewModelBase
         {
             if (parameter is not Window window) return;
 
-            // ... (parsing logic)
+            // Parse UI inputs (Comboboxes)
             var startTimeStr = ((window.FindName("cmbStartTime") as System.Windows.Controls.ComboBox)?.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "09:00";
             var endTimeStr = ((window.FindName("cmbEndTime") as System.Windows.Controls.ComboBox)?.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "10:00";
             
             TimeSpan.TryParse(startTimeStr, out var startTime);
             TimeSpan.TryParse(endTimeStr, out var endTime);
+
+            // Combine Date and Time as Local first, then convert to Utc
+            var localStart = StartDate.Date.Add(startTime);
+            var localEnd = StartDate.Date.Add(endTime);
+            var startDateTime = localStart.ToUniversalTime();
+            var endDateTime = localEnd.ToUniversalTime();
 
             // Get recurrence
             var recurrenceIndex = ((window.FindName("cmbRecurrence") as System.Windows.Controls.ComboBox)?.SelectedIndex ?? 0);
@@ -178,71 +226,65 @@ public class AddMeetingDialogViewModel : ViewModelBase
                 _ => 2
             };
 
-            // Get meeting type
-            var meetingTypeIndex = ((window.FindName("cmbMeetingType") as System.Windows.Controls.ComboBox)?.SelectedIndex ?? 0);
-            var meetingType = meetingTypeIndex switch
-            {
-                0 => MeetingType.Meeting,
-                1 => MeetingType.Online,
-                2 => MeetingType.Travel,
-                3 => MeetingType.PublicHoliday,
-                _ => MeetingType.Meeting
-            };
-
             // Get reminder
-            var reminderIndex = ((window.FindName("cmbReminder") as System.Windows.Controls.ComboBox)?.SelectedIndex ?? 1);
+            var reminderIndex = ((window.FindName("cmbReminder") as System.Windows.Controls.ComboBox)?.SelectedIndex ?? 0);
             int? reminderMinutes = reminderIndex switch
             {
-                0 => 5,
-                1 => 15,
-                2 => 30,
-                3 => 60,
+                1 => 0,
+                2 => 5,
+                3 => 10,
+                4 => 15,
+                5 => 30,
+                6 => 60,
+                7 => 1440, // 1 day
                 _ => null
             };
 
-            var startDateTime = DateTime.SpecifyKind(
-                StartDate.Add(startTime),
-                DateTimeKind.Utc);
-
-            var endDateTime = DateTime.SpecifyKind(
-                StartDate.Add(endTime),
-                DateTimeKind.Utc);
-
-            // Check for conflicts
-            var currentMeetingId = _existingMeeting?.Id ?? 0;
-            var hasConflict = await _context.Meetings.AnyAsync(m => 
-                m.Id != currentMeetingId &&
-                m.StartDateTime < endDateTime && 
-                startDateTime < m.EndDateTime);
-
-            if (hasConflict)
-            {
-                MessageBox.Show($"يوجد اجتماع آخر في نفس التوقيت ({startDateTime:HH:mm} - {endDateTime:HH:mm})", "تعارض في المواعيد", 
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
+            // Get meeting type (updated enum mapping)
+            var meetingTypeIndex = ((window.FindName("cmbMeetingType") as System.Windows.Controls.ComboBox)?.SelectedIndex ?? 0);
+            var meetingType = (MeetingType)meetingTypeIndex; 
 
             string notificationMessage;
+
             if (IsEditMode && _existingMeeting != null)
             {
-                // Update existing meeting
-                _existingMeeting.Title = Title;
-                _existingMeeting.Description = Description;
-                _existingMeeting.StartDateTime = startDateTime;
-                _existingMeeting.EndDateTime = endDateTime;
-                _existingMeeting.Location = Location;
-                _existingMeeting.Attendees = Attendees;
-                _existingMeeting.MeetingType = meetingType;
-                _existingMeeting.IsRecurring = recurrenceType != RecurrenceType.None;
-                _existingMeeting.RecurrenceType = recurrenceType;
-                _existingMeeting.RecurrenceCount = recurrenceCount;
-                _existingMeeting.RecurrenceEndDate = RecurrenceEndDate.HasValue 
-                    ? DateTime.SpecifyKind(RecurrenceEndDate.Value, DateTimeKind.Utc) 
-                    : null;
-                _existingMeeting.ReminderMinutesBefore = reminderMinutes;
-                _existingMeeting.IsNotificationSent = false;
+                // Fetch the tracked entity from the database to avoid duplicates
+                var trackedMeeting = await _context.Meetings.FindAsync(_existingMeeting.Id);
                 
-                notificationMessage = $"تم تحديث الاجتماع: {Title}";
+                if (trackedMeeting != null)
+                {
+                    // Update existing meeting
+                    trackedMeeting.Title = Title;
+                    trackedMeeting.Description = Description;
+                    trackedMeeting.StartDateTime = startDateTime;
+                    trackedMeeting.EndDateTime = endDateTime;
+                    trackedMeeting.Location = Location;
+                    trackedMeeting.Attendees = Attendees;
+                    trackedMeeting.MeetingType = meetingType;
+                    
+                    // Update new fields
+                    trackedMeeting.IsOnline = IsOnline;
+                    trackedMeeting.Country = Country;
+                    trackedMeeting.RelatedProject = RelatedProject;
+                    trackedMeeting.RelatedPartner = RelatedPartner;
+
+                    trackedMeeting.IsRecurring = recurrenceType != RecurrenceType.None;
+                    trackedMeeting.RecurrenceType = recurrenceType;
+                    trackedMeeting.RecurrenceCount = recurrenceCount;
+                    trackedMeeting.RecurrenceEndDate = RecurrenceEndDate.HasValue 
+                        ? DateTime.SpecifyKind(RecurrenceEndDate.Value, DateTimeKind.Utc) 
+                        : null;
+                    trackedMeeting.ReminderMinutesBefore = reminderMinutes;
+                    trackedMeeting.IsNotificationSent = false;
+                    
+                    notificationMessage = $"تم تحديث الاجتماع: {Title}";
+                }
+                else
+                {
+                    MessageBox.Show("لم يتم العثور على الاجتماع في قاعدة البيانات.", "خطأ",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
             }
             else
             {
@@ -256,6 +298,13 @@ public class AddMeetingDialogViewModel : ViewModelBase
                     Location = Location,
                     Attendees = Attendees,
                     MeetingType = meetingType,
+                    
+                    // New fields
+                    IsOnline = IsOnline,
+                    Country = Country,
+                    RelatedProject = RelatedProject,
+                    RelatedPartner = RelatedPartner,
+
                     IsRecurring = recurrenceType != RecurrenceType.None,
                     RecurrenceType = recurrenceType,
                     RecurrenceCount = recurrenceCount,

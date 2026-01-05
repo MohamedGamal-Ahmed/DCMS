@@ -270,7 +270,8 @@ public class BackupService
             return backups;
         }
 
-        var files = Directory.GetFiles(_backupDirectory, "*.sql");
+        var files = Directory.GetFiles(_backupDirectory, "*.*")
+            .Where(f => f.EndsWith(".sql") || f.EndsWith(".json"));
         foreach (var file in files)
         {
             var fileInfo = new FileInfo(file);

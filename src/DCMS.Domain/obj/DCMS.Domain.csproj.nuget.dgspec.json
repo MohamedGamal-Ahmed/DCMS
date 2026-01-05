@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj": {}
+    "D:\\M.Gamal\\Learn\\Projects\\DCMS-lastupdate\\src\\DCMS.Domain\\DCMS.Domain.csproj": {}
   },
   "projects": {
-    "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj": {
+    "D:\\M.Gamal\\Learn\\Projects\\DCMS-lastupdate\\src\\DCMS.Domain\\DCMS.Domain.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj",
+        "projectUniqueName": "D:\\M.Gamal\\Learn\\Projects\\DCMS-lastupdate\\src\\DCMS.Domain\\DCMS.Domain.csproj",
         "projectName": "DCMS.Domain",
-        "projectPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\DCMS.Domain.csproj",
-        "packagesPath": "C:\\Users\\Mr-Mohamed\\.nuget\\packages\\",
-        "outputPath": "d:\\MO-Gamal\\Projects\\DCMS\\src\\DCMS.Domain\\obj\\",
+        "projectPath": "D:\\M.Gamal\\Learn\\Projects\\DCMS-lastupdate\\src\\DCMS.Domain\\DCMS.Domain.csproj",
+        "packagesPath": "C:\\Users\\Mgama\\.nuget\\packages\\",
+        "outputPath": "D:\\M.Gamal\\Learn\\Projects\\DCMS-lastupdate\\src\\DCMS.Domain\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "C:\\Users\\Mr-Mohamed\\AppData\\Roaming\\NuGet\\NuGet.Config"
+          "C:\\Users\\Mgama\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net8.0"
@@ -46,7 +46,7 @@
             "Microsoft.NET.ILLink.Tasks": {
               "suppressParent": "All",
               "target": "Package",
-              "version": "[8.0.22, )",
+              "version": "[8.0.15, )",
               "autoReferenced": true
             }
           },
@@ -64,15 +64,15 @@
           "downloadDependencies": [
             {
               "name": "Microsoft.AspNetCore.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
+              "version": "[8.0.15, 8.0.15]"
             },
             {
               "name": "Microsoft.NETCore.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
+              "version": "[8.0.15, 8.0.15]"
             },
             {
               "name": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
-              "version": "[8.0.22, 8.0.22]"
+              "version": "[8.0.15, 8.0.15]"
             }
           ],
           "frameworkReferences": {
@@ -80,7 +80,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.416/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\8.0.408/PortableRuntimeIdentifierGraph.json"
         }
       },
       "runtimes": {

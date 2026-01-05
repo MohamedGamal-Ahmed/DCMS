@@ -64,10 +64,10 @@
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Grid.Column="0" Text="رقم الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" 
+                    <TextBox Grid.Column="1" Text="{Binding SearchSubjectNumber, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
 
-                    <TextBlock Grid.Column="2" Text="الكود:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Grid.Column="2" Text="كود الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBox Grid.Column="3" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
                              Style="{StaticResource ModernTextBox}"/>
                 </Grid>
@@ -79,15 +79,47 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="120"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="الجهة / الراسل:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+                    <TextBlock Grid.Column="0" Text="المهندس المسؤول:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox Grid.Column="1" 
+                               ItemsSource="{Binding MainEngineers}"
+                               SelectedValue="{Binding SearchResponsibleEngineer}"
+                               SelectedValuePath="FullName"
+                               DisplayMemberPath="FullName"
+                               Style="{StaticResource ModernComboBox}"
+                               Margin="0,0,20,0"
+                               IsEditable="True"
+                               IsTextSearchEnabled="True">
+                        <ComboBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </ComboBox.InputBindings>
+                    </ComboBox>
 
-                    <TextBlock Grid.Column="2" Text="الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="3" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}"/>
+                    <TextBlock Grid.Column="2" Text="المحول إليه:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox Grid.Column="3" 
+                               ItemsSource="{Binding AvailableEngineers}"
+                               SelectedValue="{Binding SearchTransferredTo}"
+                               SelectedValuePath="FullName"
+                               DisplayMemberPath="FullName"
+                               Style="{StaticResource ModernComboBox}"
+                               Margin="0,0,20,0"
+                               IsEditable="True"
+                               IsTextSearchEnabled="True">
+                        <ComboBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </ComboBox.InputBindings>
+                    </ComboBox>
+
+                    <TextBlock Grid.Column="4" Text="الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="5" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
+                             Style="{StaticResource ModernTextBox}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
                 </Grid>
 
                 <!-- Row 3 -->
@@ -131,17 +163,51 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="120"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="من (From):" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0" 
-                             ToolTip="البريد الإلكتروني للمرسل"/>
+                    <TextBlock Grid.Column="0" Text="رقم الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="1" Text="{Binding SearchSubjectNumber, UpdateSourceTrigger=PropertyChanged}" 
+                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
 
-                    <TextBlock Grid.Column="2" Text="إلى (To):" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="3" Text="{Binding SearchTo, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}"
-                             ToolTip="البريد الإلكتروني للمستقبل"/>
+                    <TextBlock Grid.Column="2" Text="كود الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="3" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
+                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+
+                    <TextBlock Grid.Column="4" Text="المهندس المسؤول:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox Grid.Column="5" 
+                               ItemsSource="{Binding MainEngineers}"
+                               SelectedValue="{Binding SearchResponsibleEngineer}"
+                               SelectedValuePath="FullName"
+                               DisplayMemberPath="FullName"
+                               Style="{StaticResource ModernComboBox}"
+                               Margin="0,0,20,0"
+                               IsEditable="True"
+                               IsTextSearchEnabled="True">
+                        <ComboBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </ComboBox.InputBindings>
+                    </ComboBox>
+
+                    <TextBlock Grid.Column="6" Text="إلى (To):" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="7" Text="{Binding SearchTo, UpdateSourceTrigger=PropertyChanged}" 
+                              Style="{StaticResource ModernTextBox}"
+                              ToolTip="البريد الإلكتروني للمستقبل">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
                 </Grid>
 
                 <!-- Row 2: CC, Subject -->
@@ -155,12 +221,20 @@
 
                     <TextBlock Grid.Column="0" Text="نسخة (CC):" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBox Grid.Column="1" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"
-                             ToolTip="نسخة كربونية"/>
+                               Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"
+                               ToolTip="نسخة كربونية">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
 
                     <TextBlock Grid.Column="2" Text="الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBox Grid.Column="3" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}"/>
+                               Style="{StaticResource ModernTextBox}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
                 </Grid>
 
                 <!-- Row 3: Date Range, Status -->
@@ -182,26 +256,30 @@
 
                     <TextBlock Grid.Column="4" Text="الحالة:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <ComboBox Grid.Column="5" ItemsSource="{Binding Source={StaticResource CorrespondenceStatusEnum}}" 
-                              SelectedItem="{Binding SelectedStatus}" Style="{StaticResource ModernComboBox}"/>
+                               SelectedItem="{Binding SelectedStatus}" Style="{StaticResource ModernComboBox}"/>
                 </Grid>
 
-                <!-- Row 4: Transferred To Filter -->
+                <!-- Row 4: Responsible Engineer Filter (Secondary) -->
                 <Grid Grid.Row="3" Margin="0,15,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="120"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="محول إلى:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Grid.Column="0" Text="المحول إليه:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <ComboBox Grid.Column="1" 
-                              ItemsSource="{Binding AvailableEngineers}"
-                              SelectedValue="{Binding SearchTransferredTo}"
-                              SelectedValuePath="FullName"
-                              DisplayMemberPath="FullName"
-                              Style="{StaticResource ModernComboBox}"
-                              IsEditable="True"
-                              IsTextSearchEnabled="True"
-                              ToolTip="البحث عن الموضوعات المحولة لمهندس معين (غير المغلقة)"/>
+                               ItemsSource="{Binding AvailableEngineers}"
+                               SelectedValue="{Binding SearchTransferredTo}"
+                               SelectedValuePath="FullName"
+                               DisplayMemberPath="FullName"
+                               Style="{StaticResource ModernComboBox}"
+                               IsEditable="True"
+                               IsTextSearchEnabled="True"
+                               ToolTip="البحث عن الموضوعات المسندة لمهندس معين">
+                        <ComboBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </ComboBox.InputBindings>
+                    </ComboBox>
                 </Grid>
             </Grid>
         </DataTemplate>
@@ -216,27 +294,57 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Row 1: Contract Party, Project Name -->
+                <!-- Row 1: Subject Number, Code, Party, Project Name -->
                 <Grid Grid.Row="0" Margin="0,0,0,15">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="120"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="120"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="الطرف الثاني:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+                    <TextBlock Grid.Column="0" Text="رقم الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="1" Text="{Binding SearchSubjectNumber, UpdateSourceTrigger=PropertyChanged}" 
+                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
 
-                    <TextBlock Grid.Column="2" Text="اسم المشروع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="3" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}"/>
+                    <TextBlock Grid.Column="2" Text="كود الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="3" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
+                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+
+                    <TextBlock Grid.Column="4" Text="الطرف الثاني:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="5" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
+                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+
+                    <TextBlock Grid.Column="6" Text="اسم المشروع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="7" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
+                              Style="{StaticResource ModernTextBox}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
                 </Grid>
 
-                <!-- Row 2: Responsible Engineer, Contract Number -->
+                <!-- Row 2: Responsible Engineer, Transferred To, Contract Number -->
                 <Grid Grid.Row="1" Margin="0,0,0,15">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="120"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="120"/>
@@ -244,12 +352,42 @@
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Grid.Column="0" Text="المهندس المسؤول:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchTo, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+                    <ComboBox Grid.Column="1" 
+                               ItemsSource="{Binding MainEngineers}"
+                               SelectedValue="{Binding SearchResponsibleEngineer}"
+                               SelectedValuePath="FullName"
+                               DisplayMemberPath="FullName"
+                               Style="{StaticResource ModernComboBox}"
+                               Margin="0,0,20,0"
+                               IsEditable="True"
+                               IsTextSearchEnabled="True">
+                        <ComboBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </ComboBox.InputBindings>
+                    </ComboBox>
 
-                    <TextBlock Grid.Column="2" Text="رقم العقد:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="3" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}"/>
+                    <TextBlock Grid.Column="2" Text="المحول إليه:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox Grid.Column="3" 
+                               ItemsSource="{Binding AvailableEngineers}"
+                               SelectedValue="{Binding SearchTransferredTo}"
+                               SelectedValuePath="FullName"
+                               DisplayMemberPath="FullName"
+                               Style="{StaticResource ModernComboBox}"
+                               Margin="0,0,20,0"
+                               IsEditable="True"
+                               IsTextSearchEnabled="True">
+                        <ComboBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </ComboBox.InputBindings>
+                    </ComboBox>
+
+                    <TextBlock Grid.Column="4" Text="رقم العقد:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="5" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
+                               Style="{StaticResource ModernTextBox}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
                 </Grid>
 
                 <!-- Row 3: Date Range, Status -->
@@ -271,7 +409,7 @@
 
                     <TextBlock Grid.Column="4" Text="الحالة:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <ComboBox Grid.Column="5" ItemsSource="{Binding Source={StaticResource CorrespondenceStatusEnum}}" 
-                              SelectedItem="{Binding SelectedStatus}" Style="{StaticResource ModernComboBox}"/>
+                               SelectedItem="{Binding SelectedStatus}" Style="{StaticResource ModernComboBox}"/>
                 </Grid>
                 
                 <!-- Row 4: Contract Type -->
@@ -304,22 +442,56 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Row 1: Subject, Code -->
+                <!-- Row 1: Subject Number, Code, Subject, Entity -->
                 <Grid Grid.Row="0" Margin="0,0,0,15">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="100"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="120"/>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="100"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="100"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+                    <TextBlock Grid.Column="0" Text="رقم الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="1" Text="{Binding SearchSubjectNumber, UpdateSourceTrigger=PropertyChanged}" 
+                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
 
-                    <TextBlock Grid.Column="2" Text="الجهة:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="3" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}"/>
+                    <TextBlock Grid.Column="2" Text="كود الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="3" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
+                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+
+                    <TextBlock Grid.Column="4" Text="الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="5" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
+                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+
+                    <TextBlock Grid.Column="6" Text="المسئول:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox Grid.Column="7" 
+                               ItemsSource="{Binding MainEngineers}"
+                               SelectedValue="{Binding SearchResponsibleEngineer}"
+                               SelectedValuePath="FullName"
+                               DisplayMemberPath="FullName"
+                               Style="{StaticResource ModernComboBox}"
+                               IsEditable="True"
+                               IsTextSearchEnabled="True">
+                        <ComboBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </ComboBox.InputBindings>
+                    </ComboBox>
                 </Grid>
 
                 <!-- Row 2: Date Range, Status -->
@@ -355,7 +527,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Row 1: رقم الموضوع، الكود -->
+                <!-- Row 1: رقم الموضوع، كود الموضوع -->
                 <Grid Grid.Row="0" Margin="0,0,0,15">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="120"/>
@@ -365,12 +537,20 @@
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Grid.Column="0" Text="رقم الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="1" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+                    <TextBox Grid.Column="1" Text="{Binding SearchSubjectNumber, UpdateSourceTrigger=PropertyChanged}" 
+                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
 
-                    <TextBlock Grid.Column="2" Text="الكود:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Grid.Column="2" Text="كود الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBox Grid.Column="3" Text="{Binding SearchCode, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}"/>
+                             Style="{StaticResource ModernTextBox}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
                 </Grid>
 
                 <!-- Row 2: الجهة/المستقبل، الموضوع -->
@@ -384,11 +564,19 @@
 
                     <TextBlock Grid.Column="0" Text="الجهة/المستقبل:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBox Grid.Column="1" Text="{Binding SearchTo, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}" Margin="0,0,20,0"/>
+                              Style="{StaticResource ModernTextBox}" Margin="0,0,20,0">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
 
                     <TextBlock Grid.Column="2" Text="الموضوع:" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBox Grid.Column="3" Text="{Binding SearchSubject, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}"/>
+                              Style="{StaticResource ModernTextBox}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
                 </Grid>
 
                 <!-- Row 3: من تاريخ، إلى تاريخ، المهندس المسؤول -->
@@ -409,8 +597,18 @@
                     <DatePicker Grid.Column="3" SelectedDate="{Binding EndDate}" Height="36" Padding="8" Margin="0,0,20,0"/>
 
                     <TextBlock Grid.Column="4" Text="المهندس المسؤول:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBox Grid.Column="5" Text="{Binding SearchFrom, UpdateSourceTrigger=PropertyChanged}" 
-                             Style="{StaticResource ModernTextBox}"/>
+                    <ComboBox Grid.Column="5" 
+                               ItemsSource="{Binding AvailableEngineers}"
+                               SelectedValue="{Binding SearchResponsibleEngineer}"
+                               SelectedValuePath="FullName"
+                               DisplayMemberPath="FullName"
+                               Style="{StaticResource ModernComboBox}"
+                               IsEditable="True"
+                               IsTextSearchEnabled="True">
+                        <ComboBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding DataContext.SearchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </ComboBox.InputBindings>
+                    </ComboBox>
                 </Grid>
             </Grid>
         </DataTemplate>
@@ -473,18 +671,18 @@
                         <Setter Property="ContentTemplate" Value="{StaticResource DefaultFiltersTemplate}"/>
                         <Style.Triggers>
                             <!-- Outbound -->
-                            <DataTrigger Binding="{Binding SelectedRecordType}" Value="Outbound">
+                            <DataTrigger Binding="{Binding SelectedRecordType}" Value="{x:Static enums:SearchRecordType.Outbound}">
                                 <Setter Property="ContentTemplate" Value="{StaticResource OutboundFiltersTemplate}"/>
                             </DataTrigger>
                             
                             <!-- Inbound Categories -->
-                            <DataTrigger Binding="{Binding SelectedRecordType}" Value="Posta">
+                            <DataTrigger Binding="{Binding SelectedRecordType}" Value="{x:Static enums:SearchRecordType.Posta}">
                                 <Setter Property="ContentTemplate" Value="{StaticResource PostaFiltersTemplate}"/>
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding SelectedRecordType}" Value="Email">
+                            <DataTrigger Binding="{Binding SelectedRecordType}" Value="{x:Static enums:SearchRecordType.Email}">
                                 <Setter Property="ContentTemplate" Value="{StaticResource EmailFiltersTemplate}"/>
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding SelectedRecordType}" Value="Contract">
+                            <DataTrigger Binding="{Binding SelectedRecordType}" Value="{x:Static enums:SearchRecordType.Contract}">
                                 <Setter Property="ContentTemplate" Value="{StaticResource ContractFiltersTemplate}"/>
                             </DataTrigger>
                         </Style.Triggers>
@@ -540,7 +738,7 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
 
-                    <TextBlock Grid.Column="2" Text="🔄 محول إلى:" VerticalAlignment="Center" 
+                    <TextBlock Grid.Column="2" Text="🔄 المحول إليه:" VerticalAlignment="Center" 
                                Margin="30,0,15,0" FontWeight="SemiBold" FontSize="14"/>
                     <ComboBox Grid.Column="3" 
                               ItemsSource="{Binding AvailableEngineers}"
@@ -552,7 +750,7 @@
                               IsTextSearchEnabled="True"
                               ToolTip="البحث عن جميع الموضوعات المحولة حالياً لمهندس معين (غير المغلقة)"/>
                     
-                    <TextBlock Grid.Column="4" Text="(السنة الحالية محددة افتراضياً)" 
+                    <TextBlock Grid.Column="4" Text="(جميع السنوات محددة افتراضياً)" 
                                VerticalAlignment="Center" Margin="15,0,0,0" 
                                Foreground="#666" FontSize="12" FontStyle="Italic"/>
                 </Grid>
@@ -581,7 +779,7 @@
                         <Style TargetType="DataGrid">
                             <Setter Property="Visibility" Value="Visible"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding SelectedRecordType}" Value="Outbound">
+                                <DataTrigger Binding="{Binding SelectedRecordType}" Value="{x:Static enums:SearchRecordType.Outbound}">
                                     <Setter Property="Visibility" Value="Collapsed"/>
                                 </DataTrigger>
                             </Style.Triggers>
@@ -603,8 +801,8 @@
                     <!-- Double-click to view details -->
                     <DataGrid.InputBindings>
                         <MouseBinding MouseAction="LeftDoubleClick" 
-                                      Command="{Binding ViewDetailsCommand}" 
-                                      CommandParameter="{Binding SelectedRecord}"/>
+                                      Command="{Binding DataContext.ViewDetailsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" 
+                                      CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
                     </DataGrid.InputBindings>
                     
                     <DataGrid.Columns>
@@ -739,12 +937,18 @@
                         <Style TargetType="DataGrid">
                             <Setter Property="Visibility" Value="Collapsed"/>
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding SelectedRecordType}" Value="Outbound">
+                                <DataTrigger Binding="{Binding SelectedRecordType}" Value="{x:Static enums:SearchRecordType.Outbound}">
                                     <Setter Property="Visibility" Value="Visible"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </DataGrid.Style>
+                    
+                    <DataGrid.InputBindings>
+                        <MouseBinding MouseAction="LeftDoubleClick" 
+                                      Command="{Binding ViewDetailsCommand}" 
+                                      CommandParameter="{Binding SelectedRecord}"/>
+                    </DataGrid.InputBindings>
                     
                     <DataGrid.Columns>
                         <!-- رقم الموضوع -->

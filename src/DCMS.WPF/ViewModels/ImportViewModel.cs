@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using DCMS.WPF.Helpers;
+using DCMS.WPF.Services;
 using Microsoft.Win32;
 
 namespace DCMS.WPF.ViewModels;
@@ -107,7 +108,19 @@ public class ImportViewModel : ViewModelBase
         {
             StatusMessage = "جاري الاستيراد...";
             
-            var result = await Task.Run(() => _importService.ImportFromExcelAsync(SelectedFilePath, progress));
+            ImportResult result;
+
+            if (SelectedFilePath.Contains("اجتماعات") || SelectedFilePath.Contains("Meetings"))
+            {
+                // Import Meetings Calendar
+                var count = await Task.Run(() => _importService.ImportMeetingsCalendarAsync(SelectedFilePath, progress));
+                result = new ImportResult { Success = true, MeetingCount = count, Message = $"تم استيراد {count} اجتماع بنجاح" };
+            }
+            else
+            {
+                // Import Correspondence
+                result = await Task.Run(() => _importService.ImportFromExcelAsync(SelectedFilePath, progress));
+            }
 
             ProgressValue = 100;
 

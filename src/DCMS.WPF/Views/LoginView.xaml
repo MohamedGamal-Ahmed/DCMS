@@ -5,7 +5,7 @@
         Height="650" Width="400"
         WindowStartupLocation="CenterScreen"
         ResizeMode="CanMinimize"
-        Icon="/Assets/dcms_logo.png"
+        Icon="/Assets/dcms_logo.ico"
         Background="White"
         FlowDirection="RightToLeft">
 

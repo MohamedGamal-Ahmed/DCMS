@@ -18,11 +18,20 @@ public static class UserExtensions
 
     /// <summary>
     /// Check if user can delete inbound/outbound correspondence
-    /// Only Admin can delete
+    /// Admin and Office Manager can delete
     /// </summary>
     public static bool CanDeleteCorrespondence(this User user)
     {
-        return user.Role == UserRole.Admin;
+        return user.Role == UserRole.Admin || user.Role == UserRole.OfficeManager;
+    }
+
+    /// <summary>
+    /// Check if user can manage (add/edit/delete) engineers
+    /// Admin and Office Manager can manage engineers
+    /// </summary>
+    public static bool CanManageEngineers(this User user)
+    {
+        return user.Role == UserRole.Admin || user.Role == UserRole.OfficeManager;
     }
 
     /// <summary>
@@ -33,7 +42,8 @@ public static class UserExtensions
     public static bool CanAddInbound(this User user)
     {
         return user.Role == UserRole.Admin || 
-               user.Role == UserRole.FollowUpStaff;
+               user.Role == UserRole.FollowUpStaff ||
+               user.Role == UserRole.OfficeManager;
     }
 
     /// <summary>
@@ -44,7 +54,8 @@ public static class UserExtensions
     public static bool CanAddOutbound(this User user)
     {
         return user.Role == UserRole.Admin || 
-               user.Role == UserRole.FollowUpStaff;
+               user.Role == UserRole.FollowUpStaff ||
+               user.Role == UserRole.OfficeManager;
     }
 
     /// <summary>
@@ -69,5 +80,13 @@ public static class UserExtensions
     public static bool IsTechnicalManager(this User user)
     {
         return user.Role == UserRole.TechnicalManager;
+    }
+
+    /// <summary>
+    /// Check if user is an Office Manager
+    /// </summary>
+    public static bool IsOfficeManager(this User user)
+    {
+        return user.Role == UserRole.OfficeManager;
     }
 }

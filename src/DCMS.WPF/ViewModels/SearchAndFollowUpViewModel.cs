@@ -6,9 +6,11 @@ using DCMS.Domain.Entities;
 using DCMS.Domain.Enums;
 using DCMS.Infrastructure.Data;
 using DCMS.WPF.Helpers;
-using DCMS.WPF.Views;
+using Microsoft.Extensions.DependencyInjection;
+using DCMS.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using DCMS.WPF.Services;
+using DCMS.WPF.Views;
 
 namespace DCMS.WPF.ViewModels;
 
@@ -17,12 +19,12 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
     private readonly IServiceProvider _serviceProvider;
     private readonly NotificationService _notificationService;
-    private readonly Services.CurrentUserService _currentUserService;
-    private readonly Services.ExcelExportService _excelExportService;
-    private readonly Services.NumberingService _numberingService;
+    private readonly CurrentUserService _currentUserService;
+    private readonly ExcelExportService _excelExportService;
+    private readonly NumberingService _numberingService;
 
-    private readonly Services.ReportingService _reportingService;
-    private readonly Services.RecentItemsService _recentItemsService;
+    private readonly ReportingService _reportingService;
+    private readonly RecentItemsService _recentItemsService;
     private ObservableCollection<object> _searchResults;
     private object? _selectedRecord;
     private string _searchQuery = string.Empty;
@@ -39,8 +41,11 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     private System.Windows.Controls.ComboBoxItem? _selectedContractType;
     private string _searchTransferredTo = string.Empty;
     private ObservableCollection<Engineer> _availableEngineers;
+    private ObservableCollection<Engineer> _mainEngineers;
     private ObservableCollection<int> _availableYears;
     private int _selectedYear;
+    private string _searchSubjectNumber = string.Empty;
+    private string _searchResponsibleEngineer = string.Empty;
 
     // Pagination fields
     private int _currentPage = 1;
@@ -49,7 +54,7 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     private int _totalRecords = 0;
     private string _errorMessage = string.Empty;
 
-    public SearchAndFollowUpViewModel(IDbContextFactory<DCMSDbContext> contextFactory, IServiceProvider serviceProvider, NotificationService notificationService, Services.CurrentUserService currentUserService, Services.ExcelExportService excelExportService, Services.NumberingService numberingService, Services.RecentItemsService recentItemsService)
+    public SearchAndFollowUpViewModel(IDbContextFactory<DCMSDbContext> contextFactory, IServiceProvider serviceProvider, NotificationService notificationService, CurrentUserService currentUserService, ExcelExportService excelExportService, NumberingService numberingService, RecentItemsService recentItemsService)
     {
         _contextFactory = contextFactory;
         _serviceProvider = serviceProvider;
@@ -58,11 +63,12 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         _excelExportService = excelExportService;
         _numberingService = numberingService;
         _recentItemsService = recentItemsService;
-        _reportingService = serviceProvider.GetService(typeof(Services.ReportingService)) as Services.ReportingService ?? new Services.ReportingService();
+        _reportingService = serviceProvider.GetService(typeof(ReportingService)) as ReportingService ?? new ReportingService();
         _searchResults = new ObservableCollection<object>();
         _availableEngineers = new ObservableCollection<Engineer>();
+        _mainEngineers = new ObservableCollection<Engineer>();
         _availableYears = new ObservableCollection<int>();
-        _selectedYear = DateTime.Now.Year; // Default to current year
+        _selectedYear = 0; // Default to "All Years"
         
         SearchCommand = new RelayCommand(async (p) => await ExecuteSearch(p));
         ClearFiltersCommand = new RelayCommand(ExecuteClearFilters);
@@ -169,6 +175,18 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         set => SetProperty(ref _searchSubject, value);
     }
 
+    public string SearchSubjectNumber
+    {
+        get => _searchSubjectNumber;
+        set => SetProperty(ref _searchSubjectNumber, value);
+    }
+
+    public string SearchResponsibleEngineer
+    {
+        get => _searchResponsibleEngineer;
+        set => SetProperty(ref _searchResponsibleEngineer, value);
+    }
+
     public string SearchFrom
     {
         get => _searchFrom;
@@ -201,6 +219,12 @@ public class SearchAndFollowUpViewModel : ViewModelBase
     {
         get => _availableEngineers;
         set => SetProperty(ref _availableEngineers, value);
+    }
+
+    public ObservableCollection<Engineer> MainEngineers
+    {
+        get => _mainEngineers;
+        set => SetProperty(ref _mainEngineers, value);
     }
 
     public ObservableCollection<int> AvailableYears
@@ -343,15 +367,21 @@ public class SearchAndFollowUpViewModel : ViewModelBase
             detailsView.ShowDialog();
             
             // Add to Recent Items
-            _recentItemsService.AddToRecent(inbound.Id.ToString(), inbound.Subject, Services.RecentItemType.Inbound);
+            _recentItemsService.AddToRecent(inbound.Id.ToString(), inbound.Subject, RecentItemType.Inbound);
         }
         else if (parameter is Outbound outbound)
         {
-            MessageBox.Show($"تفاصيل المراسلة الصادرة:\nرقم الموضوع: {outbound.SubjectNumber}\nالموضوع: {outbound.Subject}\nإلى: {outbound.ToEntity}", 
-                "تفاصيل الصادر", MessageBoxButton.OK, MessageBoxImage.Information);
-                
+            var detailsVm = new OutboundDetailsViewModel(_contextFactory, _serviceProvider, _currentUserService, outbound);
+            var detailsView = new OutboundDetailsView();
+            detailsView.DataContext = detailsVm;
+            
+            // Allow close from VM
+            detailsVm.RequestClose += () => detailsView.Close();
+            
+            detailsView.ShowDialog();
+            
             // Add to Recent Items
-            _recentItemsService.AddToRecent(outbound.Id.ToString(), outbound.Subject, Services.RecentItemType.Outbound);
+            _recentItemsService.AddToRecent(outbound.Id.ToString(), outbound.Subject, RecentItemType.Outbound);
         }
     }
 
@@ -368,11 +398,20 @@ public class SearchAndFollowUpViewModel : ViewModelBase
             System.Windows.Application.Current.Dispatcher.Invoke(() =>
             {
                 AvailableEngineers.Clear();
-                // Add "الكل" option first
-                AvailableEngineers.Add(new Engineer { Id = 0, FullName = "الكل" });
+                MainEngineers.Clear();
+                
+                // Add "الكل" option
+                var allOption = new Engineer { Id = 0, FullName = "الكل" };
+                AvailableEngineers.Add(allOption);
+                MainEngineers.Add(allOption);
+
                 foreach (var engineer in engineers)
                 {
                     AvailableEngineers.Add(engineer);
+                    if (engineer.IsResponsibleEngineer)
+                    {
+                        MainEngineers.Add(engineer);
+                    }
                 }
             });
         }
@@ -419,60 +458,9 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         {
             using var context = await _contextFactory.CreateDbContextAsync();
             
-            // Check if Outbound is selected
             if (_selectedRecordType == SearchRecordType.Outbound)
             {
-                // Search in Outbound table with AsNoTracking for performance
-                var query = context.Outbounds.AsNoTracking().AsQueryable();
-
-                // Apply filters
-                if (!string.IsNullOrWhiteSpace(SearchCode))
-                {
-                    query = query.Where(o => (o.Code ?? "").Contains(SearchCode));
-                }
-
-                if (!string.IsNullOrWhiteSpace(SearchSubject))
-                {
-                    query = query.Where(o => o.Subject.Contains(SearchSubject));
-                }
-
-                if (!string.IsNullOrWhiteSpace(SearchFrom))
-                {
-                    query = query.Where(o => (o.ResponsibleEngineer ?? "").Contains(SearchFrom));
-                }
-
-                if (!string.IsNullOrWhiteSpace(SearchTo))
-                {
-                    query = query.Where(o => (o.ToEntity ?? "").Contains(SearchTo) || (o.ToEngineer ?? "").Contains(SearchTo));
-                }
-
-                if (StartDate.HasValue)
-                {
-                    var start = DateTime.SpecifyKind(StartDate.Value.Date, DateTimeKind.Utc);
-                    query = query.Where(o => o.OutboundDate >= start);
-                }
-
-                if (EndDate.HasValue)
-                {
-                    var end = DateTime.SpecifyKind(EndDate.Value.Date.AddDays(1).AddTicks(-1), DateTimeKind.Utc);
-                    query = query.Where(o => o.OutboundDate <= end);
-                }
-
-                // Year Filter (0 = All years, otherwise filter by selected year)
-                if (SelectedYear > 0)
-                {
-                    query = query.Where(o => o.OutboundDate.Year == SelectedYear);
-                }
-
-                // General Search
-                if (!string.IsNullOrWhiteSpace(SearchQuery))
-                {
-                    query = query.Where(o => 
-                        o.Subject.Contains(SearchQuery) || 
-                        (o.Code ?? "").Contains(SearchQuery) ||
-                        (o.ToEntity ?? "").Contains(SearchQuery) ||
-                        (o.ResponsibleEngineer ?? "").Contains(SearchQuery));
-                }
+                var query = BuildOutboundQuery(context);
 
                 // Get total count for pagination
                 var totalCount = await query.CountAsync();
@@ -493,83 +481,7 @@ public class SearchAndFollowUpViewModel : ViewModelBase
             }
             else
             {
-                // Inbound Search (Both Specific Type and All Types)
-                // Use AsNoTracking for performance
-                var query = context.Inbounds
-                    .AsNoTracking()
-                    .Include(i => i.Transfers)
-                    .ThenInclude(t => t.Engineer)
-                    .Include(i => i.ResponsibleEngineers)
-                    .ThenInclude(r => r.Engineer)
-                    .AsQueryable();
-
-                // 1. Apply Category Filter if selected
-                if (_selectedRecordType.HasValue)
-                {
-                    var inboundCategory = ConvertToInboundCategory(_selectedRecordType.Value);
-                    query = query.Where(i => i.Category == inboundCategory);
-                }
-
-                // 2. Apply Dynamic Filters (Common for all Inbounds)
-                if (!string.IsNullOrWhiteSpace(SearchCode))
-                {
-                    query = query.Where(i => (i.Code ?? "").Contains(SearchCode));
-                }
-
-                if (!string.IsNullOrWhiteSpace(SearchSubject))
-                {
-                    query = query.Where(i => i.Subject.Contains(SearchSubject));
-                }
-
-                if (!string.IsNullOrWhiteSpace(SearchFrom))
-                {
-                    query = query.Where(i => (i.FromEntity ?? "").Contains(SearchFrom) || (i.FromEngineer ?? "").Contains(SearchFrom));
-                }
-
-                if (StartDate.HasValue)
-                {
-                    var start = DateTime.SpecifyKind(StartDate.Value.Date, DateTimeKind.Utc);
-                    query = query.Where(i => i.InboundDate >= start);
-                }
-
-                if (EndDate.HasValue)
-                {
-                    var end = DateTime.SpecifyKind(EndDate.Value.Date.AddDays(1).AddTicks(-1), DateTimeKind.Utc);
-                    query = query.Where(i => i.InboundDate <= end);
-                }
-
-                // Apply SearchTransferredTo filter
-                if (!string.IsNullOrWhiteSpace(SearchTransferredTo) && SearchTransferredTo != "الكل")
-                {
-                    query = query.Where(i => 
-                        i.Status != CorrespondenceStatus.Closed && 
-                        (
-                            (i.TransferredTo != null && i.TransferredTo.Contains(SearchTransferredTo)) ||
-                            i.Transfers.Any(t => t.Engineer.FullName.Contains(SearchTransferredTo))
-                        ));
-                }
-
-                // Status Filter
-                if (SelectedStatus.HasValue)
-                {
-                    query = query.Where(i => i.Status == SelectedStatus.Value);
-                }
-
-                // Year Filter (0 = All years, otherwise filter by selected year)
-                if (SelectedYear > 0)
-                {
-                    query = query.Where(i => i.InboundDate.Year == SelectedYear);
-                }
-
-                // General Search
-                if (!string.IsNullOrWhiteSpace(SearchQuery))
-                {
-                    query = query.Where(i => 
-                        i.Subject.Contains(SearchQuery) || 
-                        (i.Code ?? "").Contains(SearchQuery) ||
-                        (i.FromEntity ?? "").Contains(SearchQuery) ||
-                        i.SubjectNumber.Contains(SearchQuery));
-                }
+                var query = BuildInboundQuery(context);
 
                 // Get total count for pagination
                 var totalCount = await query.CountAsync();
@@ -657,14 +569,36 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         SearchSubject = string.Empty;
         SearchFrom = string.Empty;
         SearchTo = string.Empty;
-        SearchTransferredTo = string.Empty;
+        SearchTransferredTo = "الكل";
+        SearchSubjectNumber = string.Empty;
+        SearchResponsibleEngineer = "الكل";
+        SelectedYear = 0; // Default to "جميع السنوات"
         _ = ExecuteSearch(null);
     }
 
-    public void ApplyDashboardFilters(CorrespondenceStatus? status, string? engineer, bool onlyOverdue)
+    private List<string> GetEngineerNameVariations(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return new List<string> { name };
+        
+        var normalized = name.ToLower().Trim();
+        if (normalized.Contains("azza") || normalized.Contains("عزة")) return new List<string> { "م/ عزة الدسوقي", "عزة", "azza" };
+        if (normalized.Contains("hadeer") || normalized.Contains("هدير")) return new List<string> { "م/ هدير عمرو", "هدير", "hadeer" };
+        if (normalized.Contains("engy") || normalized.Contains("انجي")) return new List<string> { "م/ انجي محمد", "انجي", "engy" };
+        if (normalized.Contains("karam") || normalized.Contains("كرم")) return new List<string> { "م/ احمد كرم", "كرم", "karam" };
+        if (normalized.Contains("nada") || normalized.Contains("ندي") || normalized.Contains("ندى")) return new List<string> { "م/ ندي القصير", "م/ ندا عاطف", "ندى", "ندي", "nada" };
+        
+        return new List<string> { name };
+    }
+
+    public void ApplyDashboardFilters(CorrespondenceStatus? status, string? engineer, bool onlyOverdue, DateTime? fromDate = null, DateTime? toDate = null, string? entity = null, bool onlyOutbound = false)
     {
         // Reset Logic
         ExecuteClearFilters(null);
+
+        if (onlyOutbound)
+        {
+            SelectedRecordType = SearchRecordType.Outbound;
+        }
 
         if (status.HasValue)
         {
@@ -676,12 +610,20 @@ public class SearchAndFollowUpViewModel : ViewModelBase
             SearchTransferredTo = engineer;
         }
 
+        if (!string.IsNullOrEmpty(entity))
+        {
+            SearchFrom = entity;
+        }
+
         if (onlyOverdue)
         {
-            // Set date range to find items older than 7 days
-            // EndDate = Today - 7 days
+            // For overdue, we look for InProgress items older than now - 7 days
+            SelectedStatus = CorrespondenceStatus.InProgress;
             EndDate = DateTime.Now.AddDays(-7);
         }
+
+        if (fromDate.HasValue) StartDate = fromDate;
+        if (toDate.HasValue) EndDate = toDate;
 
         // Trigger search
         _ = ExecuteSearch(null);
@@ -733,7 +675,7 @@ public class SearchAndFollowUpViewModel : ViewModelBase
         }
     }
 
-    private void ExportToPdf()
+    private async void ExportToPdf()
     {
         try
         {
@@ -743,49 +685,183 @@ public class SearchAndFollowUpViewModel : ViewModelBase
                 return;
             }
 
-            // Validate Transferred To selection
-            if (string.IsNullOrWhiteSpace(SearchTransferredTo))
-            {
-                MessageBox.Show("يجب اختيار اسم المهندس 'محول إلى' أولاً لاستخراج تقرير المراسلات المحولة إليه.", 
-                    "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
+            // Sanitize filename and determine title
+            string safeName;
+            string reportTitle;
 
-            // Sanitize filename (replace invalid chars like /, \, :, *, ?, ", <, >, | with -)
-            var safeName = string.Join("-", SearchTransferredTo.Split(Path.GetInvalidFileNameChars()));
+            if (string.IsNullOrWhiteSpace(SearchTransferredTo) || SearchTransferredTo == "الكل")
+            {
+                safeName = "GeneralReport";
+                reportTitle = "التقرير العام للمراسلات";
+            }
+            else
+            {
+                safeName = string.Join("-", SearchTransferredTo.Split(Path.GetInvalidFileNameChars()));
+                reportTitle = $"تقرير المراسلات المحولة للمهندس / {SearchTransferredTo}";
+            }
             
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
                 Filter = "PDF Files (*.pdf)|*.pdf",
-                FileName = $"TransferredReport_{safeName}_{DateTime.Now:yyyyMMdd}.pdf",
+                FileName = $"Report_{safeName}_{DateTime.Now:yyyyMMdd}.pdf",
                 DefaultExt = ".pdf"
             };
 
             if (dialog.ShowDialog() == true)
             {
-                var searchItems = SearchResults.OfType<Inbound>().Select(i => new SearchItem
+                IsBusy = true;
+                ErrorMessage = "جاري استخراج كافة البيانات للتصدير...";
+
+                // Fetch ALL matching records instead of just current page
+                using var context = await _contextFactory.CreateDbContextAsync();
+                
+                List<SearchItem> allSearchItems = new();
+                
+                if (_selectedRecordType == SearchRecordType.Outbound)
                 {
-                    SubjectNumber = i.SubjectNumber,
-                    Subject = i.Subject,
-                    Date = i.InboundDate,
-                    FromEntity = i.FromEntity ?? "",
-                    ResponsibleEngineer = i.ResponsibleEngineer ?? "",
-                    TransferredTo = i.TransferredTo ?? "",
-                    Reply = i.Reply ?? "",
-                    Status = i.Status.ToString()
-                }).ToList();
+                    var query = BuildOutboundQuery(context);
+                    var allOutbounds = await query.OrderByDescending(o => o.OutboundDate).ToListAsync();
+                    allSearchItems = allOutbounds.Select(o => new SearchItem
+                    {
+                        SubjectNumber = o.SubjectNumber,
+                        Subject = o.Subject,
+                        Date = o.OutboundDate,
+                        FromEntity = o.ResponsibleEngineer ?? "", // For outbound, from is the engineer
+                        ResponsibleEngineer = o.ResponsibleEngineer ?? "",
+                        TransferredTo = o.ToEntity ?? "",
+                        Reply = "",
+                        Status = "صادر"
+                    }).ToList();
+                }
+                else
+                {
+                    var query = BuildInboundQuery(context);
+                    var allInbounds = await query.OrderByDescending(i => i.InboundDate).ToListAsync();
+                    
+                    allSearchItems = allInbounds.Select(i => new SearchItem
+                    {
+                        SubjectNumber = i.SubjectNumber,
+                        Subject = i.Subject,
+                        Date = i.InboundDate,
+                        FromEntity = i.FromEntity ?? "",
+                        ResponsibleEngineer = i.ResponsibleEngineer ?? "",
+                        TransferredTo = i.TransferredTo ?? "",
+                        Reply = i.Reply ?? "",
+                        Status = i.Status.ToString()
+                    }).ToList();
+                }
 
-                // Generate Title
-                string title = $"تقرير المراسلات المحولة للمهندس/ {SearchTransferredTo}";
+                await Task.Run(() => _reportingService.GenerateSearchReport(dialog.FileName, reportTitle, allSearchItems, SearchTransferredTo));
 
-                _reportingService.GenerateSearchReport(dialog.FileName, title, searchItems, SearchTransferredTo);
-
-                MessageBox.Show("تم تصدير التقرير PDF بنجاح!", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                IsBusy = false;
+                ErrorMessage = "";
+                MessageBox.Show($"تم تصدير {allSearchItems.Count} سجل بنجاح!", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
         catch (Exception ex)
         {
+            IsBusy = false;
             MessageBox.Show($"حدث خطأ أثناء التصدير:\n{ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private IQueryable<Inbound> BuildInboundQuery(DCMSDbContext context)
+    {
+        var query = context.Inbounds
+            .AsNoTracking()
+            .Include(i => i.Transfers)
+            .ThenInclude(t => t.Engineer)
+            .Include(i => i.ResponsibleEngineers)
+            .ThenInclude(r => r.Engineer)
+            .AsQueryable();
+
+        if (_selectedRecordType.HasValue)
+        {
+            var inboundCategory = ConvertToInboundCategory(_selectedRecordType.Value);
+            query = query.Where(i => i.Category == inboundCategory);
+        }
+
+        if (!string.IsNullOrWhiteSpace(SearchCode)) query = query.Where(i => (i.Code ?? "").Contains(SearchCode));
+        if (!string.IsNullOrWhiteSpace(SearchSubjectNumber)) query = query.Where(i => (i.SubjectNumber ?? "").Contains(SearchSubjectNumber));
+        if (!string.IsNullOrWhiteSpace(SearchSubject)) query = query.Where(i => i.Subject.Contains(SearchSubject));
+        if (!string.IsNullOrWhiteSpace(SearchFrom)) query = query.Where(i => (i.FromEntity ?? "").Contains(SearchFrom) || (i.FromEngineer ?? "").Contains(SearchFrom));
+        
+        if (StartDate.HasValue)
+        {
+            var start = DateTime.SpecifyKind(StartDate.Value.Date, DateTimeKind.Utc);
+            query = query.Where(i => i.InboundDate >= start);
+        }
+        if (EndDate.HasValue)
+        {
+            var end = DateTime.SpecifyKind(EndDate.Value.Date.AddDays(1).AddTicks(-1), DateTimeKind.Utc);
+            query = query.Where(i => i.InboundDate <= end);
+        }
+
+        if (!string.IsNullOrWhiteSpace(SearchResponsibleEngineer) && SearchResponsibleEngineer != "الكل")
+        {
+            var variations = GetEngineerNameVariations(SearchResponsibleEngineer);
+            query = query.Where(i => i.ResponsibleEngineers.Any(re => 
+                variations.Contains(re.Engineer.FullName) || 
+                re.Engineer.FullName.Contains(SearchResponsibleEngineer)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(SearchTransferredTo) && SearchTransferredTo != "الكل")
+        {
+            query = query.Where(i => 
+                i.Status != CorrespondenceStatus.Closed && 
+                (
+                    (i.TransferredTo != null && i.TransferredTo.Contains(SearchTransferredTo)) ||
+                    i.Transfers.Any(t => t.Engineer.FullName.Contains(SearchTransferredTo))
+                ));
+        }
+
+        if (SelectedStatus.HasValue) query = query.Where(i => i.Status == SelectedStatus.Value);
+        if (SelectedYear > 0) query = query.Where(i => i.InboundDate.Year == SelectedYear);
+
+        if (!string.IsNullOrWhiteSpace(SearchQuery))
+        {
+            query = query.Where(i => 
+                i.Subject.Contains(SearchQuery) || 
+                (i.Code ?? "").Contains(SearchQuery) ||
+                (i.FromEntity ?? "").Contains(SearchQuery) ||
+                i.SubjectNumber.Contains(SearchQuery));
+        }
+
+        return query;
+    }
+
+    private IQueryable<Outbound> BuildOutboundQuery(DCMSDbContext context)
+    {
+        var query = context.Outbounds.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(SearchCode)) query = query.Where(o => (o.Code ?? "").Contains(SearchCode));
+        if (!string.IsNullOrWhiteSpace(SearchSubjectNumber)) query = query.Where(o => (o.SubjectNumber ?? "").Contains(SearchSubjectNumber));
+        if (!string.IsNullOrWhiteSpace(SearchSubject)) query = query.Where(o => o.Subject.Contains(SearchSubject));
+        if (!string.IsNullOrWhiteSpace(SearchFrom)) query = query.Where(o => (o.ResponsibleEngineer ?? "").Contains(SearchFrom));
+        if (!string.IsNullOrWhiteSpace(SearchTo)) query = query.Where(o => (o.ToEntity ?? "").Contains(SearchTo) || (o.ToEngineer ?? "").Contains(SearchTo));
+
+        if (StartDate.HasValue)
+        {
+            var start = DateTime.SpecifyKind(StartDate.Value.Date, DateTimeKind.Utc);
+            query = query.Where(o => o.OutboundDate >= start);
+        }
+        if (EndDate.HasValue)
+        {
+            var end = DateTime.SpecifyKind(EndDate.Value.Date.AddDays(1).AddTicks(-1), DateTimeKind.Utc);
+            query = query.Where(o => o.OutboundDate <= end);
+        }
+
+        if (SelectedYear > 0) query = query.Where(o => o.OutboundDate.Year == SelectedYear);
+
+        if (!string.IsNullOrWhiteSpace(SearchQuery))
+        {
+            query = query.Where(o => 
+                o.Subject.Contains(SearchQuery) || 
+                (o.Code ?? "").Contains(SearchQuery) ||
+                (o.ToEntity ?? "").Contains(SearchQuery) ||
+                (o.ResponsibleEngineer ?? "").Contains(SearchQuery));
+        }
+
+        return query;
     }
 }

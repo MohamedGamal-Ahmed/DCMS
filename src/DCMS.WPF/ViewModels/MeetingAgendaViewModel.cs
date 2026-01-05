@@ -171,12 +171,13 @@ public class MeetingAgendaViewModel : ViewModelBase
             
             var startOfMonth = DateTime.SpecifyKind(
                 new DateTime(CurrentDate.Year, CurrentDate.Month, 1), 
-                DateTimeKind.Utc);
+                DateTimeKind.Utc).AddDays(-1); // Buffer for timezones
             var endOfMonth = DateTime.SpecifyKind(
-                startOfMonth.AddMonths(1).AddDays(-1).AddHours(23).AddMinutes(59).AddSeconds(59), 
-                DateTimeKind.Utc);
+                new DateTime(CurrentDate.Year, CurrentDate.Month, 1).AddMonths(1), 
+                DateTimeKind.Utc).AddDays(1); // Buffer for timezones
 
             var meetings = await context.Meetings
+                .AsNoTracking()
                 .Where(m => (m.StartDateTime >= startOfMonth && m.StartDateTime <= endOfMonth) ||
                             (m.IsRecurring && (m.RecurrenceEndDate == null || m.RecurrenceEndDate >= startOfMonth)))
                 .OrderBy(m => m.StartDateTime)
@@ -251,11 +252,19 @@ public class MeetingAgendaViewModel : ViewModelBase
         }
     }
 
-    private void ExecuteAddMeeting(object? parameter)
+    private async void ExecuteAddMeeting(object? parameter)
     {
         try
         {
             var dialog = _serviceProvider.GetRequiredService<Views.AddMeetingDialog>();
+            var viewModel = dialog.DataContext as ViewModels.AddMeetingDialogViewModel;
+            
+            // Set the default date to the first day of the currently displayed month
+            if (viewModel != null)
+            {
+                viewModel.SetDefaultDate(CurrentDate);
+            }
+            
             if (System.Windows.Application.Current.MainWindow != null && System.Windows.Application.Current.MainWindow != dialog)
             {
                 dialog.Owner = System.Windows.Application.Current.MainWindow;
@@ -263,7 +272,12 @@ public class MeetingAgendaViewModel : ViewModelBase
             
             if (dialog.ShowDialog() == true)
             {
-                _ = LoadMeetingsAsync();
+                await LoadMeetingsAsync();
+
+                if (viewModel != null)
+                {
+                    SelectedDate = viewModel.StartDate.Date;
+                }
             }
         }
         catch (Exception ex)
@@ -273,7 +287,7 @@ public class MeetingAgendaViewModel : ViewModelBase
         }
     }
 
-    private void ExecuteEditMeeting(object? parameter)
+    private async void ExecuteEditMeeting(object? parameter)
     {
         if (parameter is not Meeting meeting) return;
 
@@ -294,7 +308,10 @@ public class MeetingAgendaViewModel : ViewModelBase
             
             if (dialog.ShowDialog() == true)
             {
-                _ = LoadMeetingsAsync();
+                await LoadMeetingsAsync();
+                
+                // Refresh sidebar for the edited meeting's date
+                SelectedDate = meeting.StartDateTime.Date;
             }
         }
         catch (Exception ex)
@@ -327,13 +344,13 @@ public class MeetingAgendaViewModel : ViewModelBase
                     MessageBox.Show("تم حذف الاجتماع بنجاح!", "نجح", 
                         MessageBoxButton.OK, MessageBoxImage.Information);
                     
-                    _ = LoadMeetingsAsync();
+                    await LoadMeetingsAsync();
                 }
                 else
                 {
                     MessageBox.Show("لم يتم العثور على الاجتماع في قاعدة البيانات.", "خطأ", 
                         MessageBoxButton.OK, MessageBoxImage.Error);
-                    _ = LoadMeetingsAsync();
+                    await LoadMeetingsAsync();
                 }
             }
             catch (Exception ex)

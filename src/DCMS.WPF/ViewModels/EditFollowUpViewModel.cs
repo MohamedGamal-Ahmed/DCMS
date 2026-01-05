@@ -7,6 +7,8 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
 using DCMS.WPF.Services;
+using CommunityToolkit.Mvvm.Messaging;
+using DCMS.WPF.Messages;
 
 namespace DCMS.WPF.ViewModels;
 
@@ -22,7 +24,15 @@ public class EditFollowUpViewModel : ViewModelBase
     private CorrespondenceStatus _status;
     private ObservableCollection<Engineer> _engineers;
     private ObservableCollection<Engineer> _selectedEngineers = new();
+    private ObservableCollection<Engineer> _allActiveEngineers = new();
     private bool _isBusy;
+    private string _adminSubjectNumber = string.Empty;
+    private string _adminCode = string.Empty;
+    private string _adminSubject = string.Empty;
+    private string _adminResponsibleEngineer = string.Empty;
+    private string _adminFromEntity = string.Empty;
+    private string _adminFromEngineer = string.Empty;
+    private DateTime _adminInboundDate = DateTime.Today;
 
     public EditFollowUpViewModel(IDbContextFactory<DCMSDbContext> contextFactory, NotificationService notificationService, Services.CurrentUserService currentUserService, Inbound inbound)
     {
@@ -32,6 +42,15 @@ public class EditFollowUpViewModel : ViewModelBase
         _inbound = inbound;
         _status = inbound.Status;
         _reply = inbound.Reply ?? string.Empty;
+        
+        // Admin properties
+        _adminSubjectNumber = inbound.SubjectNumber;
+        _adminCode = inbound.Code ?? string.Empty;
+        _adminSubject = inbound.Subject;
+        _adminResponsibleEngineer = inbound.ResponsibleEngineer ?? string.Empty;
+        _adminFromEntity = inbound.FromEntity ?? string.Empty;
+        _adminFromEngineer = inbound.FromEngineer ?? string.Empty;
+        _adminInboundDate = inbound.InboundDate.ToLocalTime();
         
         Engineers = new ObservableCollection<Engineer>();
         SelectedEngineers = new ObservableCollection<Engineer>();
@@ -45,16 +64,70 @@ public class EditFollowUpViewModel : ViewModelBase
         _ = LoadEngineersAsync();
     }
 
+    private ObservableCollection<Engineer> _filteredEngineers;
+    private List<Engineer> _allEngineers = new(); // For local filtering
+    private string _searchText;
+
     public ObservableCollection<Engineer> Engineers
     {
         get => _engineers;
         set => SetProperty(ref _engineers, value);
     }
 
+    public ObservableCollection<Engineer> FilteredEngineers
+    {
+        get => _filteredEngineers;
+        set => SetProperty(ref _filteredEngineers, value);
+    }
+
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (SetProperty(ref _searchText, value))
+            {
+                FilterEngineers();
+            }
+        }
+    }
+
     public ObservableCollection<Engineer> SelectedEngineers
     {
         get => _selectedEngineers;
         set => SetProperty(ref _selectedEngineers, value);
+    }
+
+    public ObservableCollection<Engineer> AllActiveEngineers
+    {
+        get => _allActiveEngineers;
+        set => SetProperty(ref _allActiveEngineers, value);
+    }
+
+     private void FilterEngineers()
+    {
+        if (string.IsNullOrWhiteSpace(SearchText))
+        {
+            FilteredEngineers = new ObservableCollection<Engineer>(_allEngineers);
+            return;
+        }
+
+        var normalizedSearch = NormalizeName(SearchText);
+        var filtered = _allEngineers.Where(e => NormalizeName(e.FullName).Contains(normalizedSearch, StringComparison.OrdinalIgnoreCase)).ToList();
+        FilteredEngineers = new ObservableCollection<Engineer>(filtered);
+    }
+
+    private string NormalizeName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+
+        return name.Replace("أ", "ا")
+                   .Replace("إ", "ا")
+                   .Replace("آ", "ا")
+                   .Replace("ة", "ه")
+                   .Replace("ى", "ي")
+                   .Replace("  ", " ") // remove double spaces
+                   .Trim();
     }
 
     public Engineer? SelectedEngineer
@@ -93,11 +166,55 @@ public class EditFollowUpViewModel : ViewModelBase
         set => SetProperty(ref _isBusy, value);
     }
 
+    public string AdminSubjectNumber
+    {
+        get => _adminSubjectNumber;
+        set => SetProperty(ref _adminSubjectNumber, value);
+    }
+
+    public string AdminCode
+    {
+        get => _adminCode;
+        set => SetProperty(ref _adminCode, value);
+    }
+
+    public string AdminSubject
+    {
+        get => _adminSubject;
+        set => SetProperty(ref _adminSubject, value);
+    }
+
+    public string AdminResponsibleEngineer
+    {
+        get => _adminResponsibleEngineer;
+        set => SetProperty(ref _adminResponsibleEngineer, value);
+    }
+
+    public string AdminFromEntity
+    {
+        get => _adminFromEntity;
+        set => SetProperty(ref _adminFromEntity, value);
+    }
+
+    public string AdminFromEngineer
+    {
+        get => _adminFromEngineer;
+        set => SetProperty(ref _adminFromEngineer, value);
+    }
+
+    public DateTime AdminInboundDate
+    {
+        get => _adminInboundDate;
+        set => SetProperty(ref _adminInboundDate, value);
+    }
+
     public ICommand SaveCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand AddEngineerCommand { get; }
     public ICommand RemoveEngineerCommand { get; }
     public ICommand DeleteCommand { get; }
+
+    public bool IsDeleteVisible => _currentUserService.CurrentUser?.Role == Domain.Enums.UserRole.Admin || _currentUserService.CurrentUser?.Role == Domain.Enums.UserRole.OfficeManager;
 
     public event Action? RequestClose;
 
@@ -190,6 +307,9 @@ public class EditFollowUpViewModel : ViewModelBase
             System.Windows.Application.Current.Dispatcher.Invoke(() =>
             {
                 Engineers = new ObservableCollection<Engineer>(engineers);
+                AllActiveEngineers = new ObservableCollection<Engineer>(engineers);
+                _allEngineers = engineers;
+                FilterEngineers();
             });
         }
         catch (Exception ex)
@@ -219,6 +339,42 @@ public class EditFollowUpViewModel : ViewModelBase
                 // Update Last Modified By
                 inbound.UpdatedByUserId = _currentUserService.CurrentUser?.Id;
 
+                // Admin specific changes
+                if (IsDeleteVisible) // Using this as an IsAdmin check
+                {
+                    inbound.SubjectNumber = AdminSubjectNumber;
+                    inbound.Code = AdminCode;
+                    inbound.Subject = AdminSubject;
+                    inbound.FromEntity = AdminFromEntity;
+                    inbound.FromEngineer = AdminFromEngineer;
+                    inbound.InboundDate = AdminInboundDate.ToUniversalTime();
+                    
+                    if (inbound.ResponsibleEngineer != AdminResponsibleEngineer)
+                    {
+                        inbound.ResponsibleEngineer = AdminResponsibleEngineer;
+                        
+                        // Sync with junction table InboundResponsibleEngineers
+                        if (!string.IsNullOrWhiteSpace(AdminResponsibleEngineer))
+                        {
+                            var engineer = await context.Engineers.FirstOrDefaultAsync(e => e.FullName == AdminResponsibleEngineer);
+                            if (engineer != null)
+                            {
+                                // Clear existing ones and add this one
+                                var existing = await context.InboundResponsibleEngineers
+                                    .Where(ire => ire.InboundId == inbound.Id)
+                                    .ToListAsync();
+                                context.InboundResponsibleEngineers.RemoveRange(existing);
+                                
+                                context.InboundResponsibleEngineers.Add(new InboundResponsibleEngineer
+                                {
+                                    InboundId = inbound.Id,
+                                    EngineerId = engineer.Id
+                                });
+                            }
+                        }
+                    }
+                }
+
                 // Handle Transfers (Multiple Delegation)
                 if (SelectedEngineers.Any())
                 {
@@ -245,8 +401,13 @@ public class EditFollowUpViewModel : ViewModelBase
                 inbound.UpdatedAt = DateTime.UtcNow;
                 await context.SaveChangesAsync();
 
-                // Send Notification
-                await _notificationService.AddNotification($"تم تحديث متابعة الوارد: {inbound.Subject}", inbound.Id.ToString(), NotificationType.Info);
+                // Notify other views that this inbound has been updated
+                WeakReferenceMessenger.Default.Send(new CorrespondenceUpdatedMessage(inbound.Id));
+
+                await _notificationService.AddNotification($"تم تحديث الموضوع: {inbound.Subject}", inbound.Id.ToString(), NotificationType.Success);
+                
+                // Notify Dashboard to refresh (real-time update)
+                WeakReferenceMessenger.Default.Send(new DashboardRefreshMessage(inbound.Id));
                 
                 MessageBox.Show("تم حفظ التعديلات بنجاح", "نجح", MessageBoxButton.OK, MessageBoxImage.Information);
                 RequestClose?.Invoke();

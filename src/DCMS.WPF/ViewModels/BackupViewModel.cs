@@ -160,7 +160,22 @@ public class BackupViewModel : ViewModelBase
                 IsLoading = true;
                 // Use streaming export to avoid memory issues with large databases
                 await _databaseExportService.ExportToJsonFileAsync(saveFileDialog.FileName);
+
+                // Also save a copy to the local Backups directory for history
+                try
+                {
+                   // var backupParams = ... (Removed)
+                   var backupDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Backups");
+                   if (Directory.Exists(backupDir))
+                   {
+                       var copyPath = Path.Combine(backupDir, Path.GetFileName(saveFileDialog.FileName));
+                       File.Copy(saveFileDialog.FileName, copyPath, true);
+                   }
+                }
+                catch { /* Ignore copy errors */ }
+
                 MessageBox.Show("تم تصدير النسخة الاحتياطية بنجاح", "نجاح", MessageBoxButton.OK, MessageBoxImage.Information);
+                LoadBackups(); // Refresh list
             }
         }
         catch (Exception ex)

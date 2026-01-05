@@ -8,6 +8,8 @@ using DCMS.Infrastructure.Data;
 using DCMS.WPF.Helpers;
 using Microsoft.EntityFrameworkCore;
 using DCMS.WPF.Services;
+using CommunityToolkit.Mvvm.Messaging;
+using DCMS.WPF.Messages;
 
 namespace DCMS.WPF.ViewModels;
 
@@ -19,7 +21,7 @@ public class InboundDetailsViewModel : ViewModelBase
     private readonly Services.CurrentUserService _currentUserService;
     private readonly User _currentUser;
     private Inbound _inbound;
-    private ObservableCollection<TimelineItem> _timeline;
+    private ObservableCollection<Models.TimelineItem> _timeline;
     private bool _isBusy;
     private string _responsibleEngineersDisplay = string.Empty;
     private string _originalAttachmentUrl = string.Empty;
@@ -34,7 +36,7 @@ public class InboundDetailsViewModel : ViewModelBase
         _currentUserService = currentUserService;
         _currentUser = currentUser;
         _inbound = inbound;
-        _timeline = new ObservableCollection<TimelineItem>();
+        _timeline = new ObservableCollection<Models.TimelineItem>();
 
         EditCommand = new RelayCommand(ExecuteEdit);
         DeleteCommand = new RelayCommand(ExecuteDelete, _ => CanDelete);
@@ -44,6 +46,16 @@ public class InboundDetailsViewModel : ViewModelBase
         SaveTransferAttachmentCommand = new RelayCommand(ExecuteSaveTransferAttachment);
         SaveResponseAttachmentCommand = new RelayCommand(ExecuteSaveResponseAttachment);
         OpenTimelineAttachmentCommand = new RelayCommand(ExecuteOpenTimelineAttachment);
+        EditTimelineItemCommand = new RelayCommand(ExecuteEditTimelineItem, _ => IsAdmin);
+
+        // Register for updates
+        WeakReferenceMessenger.Default.Register<CorrespondenceUpdatedMessage>(this, (r, m) =>
+        {
+            if (m.Value == _inbound.Id)
+            {
+                System.Windows.Application.Current.Dispatcher.Invoke(() => _ = LoadDetailsAsync());
+            }
+        });
 
         _ = LoadDetailsAsync();
     }
@@ -54,7 +66,7 @@ public class InboundDetailsViewModel : ViewModelBase
         set => SetProperty(ref _inbound, value);
     }
 
-    public ObservableCollection<TimelineItem> Timeline
+    public ObservableCollection<Models.TimelineItem> Timeline
     {
         get => _timeline;
         set => SetProperty(ref _timeline, value);
@@ -91,6 +103,7 @@ public class InboundDetailsViewModel : ViewModelBase
     }
 
     public bool CanDelete => _currentUser.CanDeleteCorrespondence();
+    public bool IsAdmin => _currentUser.Role == UserRole.Admin || _currentUser.Role == UserRole.OfficeManager;
 
     public ICommand EditCommand { get; }
     public ICommand DeleteCommand { get; }
@@ -100,6 +113,7 @@ public class InboundDetailsViewModel : ViewModelBase
     public ICommand SaveTransferAttachmentCommand { get; }
     public ICommand SaveResponseAttachmentCommand { get; }
     public ICommand OpenTimelineAttachmentCommand { get; }
+    public ICommand EditTimelineItemCommand { get; }
 
     public event Action? RequestClose;
 
@@ -132,6 +146,10 @@ public class InboundDetailsViewModel : ViewModelBase
                     ResponsibleEngineersDisplay = string.Join(", ", 
                         inboundDetails.ResponsibleEngineers.Select(re => re.Engineer.FullName));
                 }
+                else if (!string.IsNullOrEmpty(inboundDetails.ResponsibleEngineer))
+                {
+                    ResponsibleEngineersDisplay = inboundDetails.ResponsibleEngineer;
+                }
                 else
                 {
                     ResponsibleEngineersDisplay = "غير محدد";
@@ -152,15 +170,15 @@ public class InboundDetailsViewModel : ViewModelBase
 
     private void BuildTimeline()
     {
-        var items = new List<TimelineItem>();
+        var items = new List<Models.TimelineItem>();
 
         // Creation Event - with original attachment
-        items.Add(new TimelineItem
+        items.Add(new Models.TimelineItem
         {
             Date = Inbound.CreatedAt,
             Title = "إنشاء الموضوع",
             Description = $"تم إنشاء الموضوع بواسطة {Inbound.CreatedByUser?.Username ?? "System"}",
-            Type = TimelineItemType.Creation,
+            Type = Models.TimelineItemType.Creation,
             AttachmentUrl = Inbound.OriginalAttachmentUrl ?? Inbound.AttachmentUrl // Fallback to old field
         });
 
@@ -168,24 +186,27 @@ public class InboundDetailsViewModel : ViewModelBase
         foreach (var transfer in Inbound.Transfers)
         {
             var transferBy = transfer.CreatedByUser?.Username ?? "System";
-            items.Add(new TimelineItem
+            items.Add(new Models.TimelineItem
             {
+                Id = 0, // Not used for creation
                 Date = transfer.TransferDate,
                 Title = "تحويل إلى مهندس",
                 Description = $"تم التحويل بواسطة {transferBy} إلى المهندس: {transfer.Engineer.FullName}",
-                Type = TimelineItemType.Transfer,
-                AttachmentUrl = transfer.TransferAttachmentUrl
+                Type = Models.TimelineItemType.Transfer,
+                AttachmentUrl = transfer.TransferAttachmentUrl,
+                RelatedEngineerId = transfer.EngineerId
             });
 
             if (!string.IsNullOrEmpty(transfer.Response))
             {
-                items.Add(new TimelineItem
+                items.Add(new Models.TimelineItem
                 {
                     Date = transfer.ResponseDate ?? transfer.TransferDate,
                     Title = "رد المهندس",
                     Description = $"{transfer.Engineer.FullName}: {transfer.Response}",
-                    Type = TimelineItemType.Response,
-                    AttachmentUrl = transfer.ResponseAttachmentUrl
+                    Type = Models.TimelineItemType.Response,
+                    AttachmentUrl = transfer.ResponseAttachmentUrl,
+                    RelatedEngineerId = transfer.EngineerId
                 });
             }
         }
@@ -194,18 +215,18 @@ public class InboundDetailsViewModel : ViewModelBase
         if (!string.IsNullOrEmpty(Inbound.Reply))
         {
              var replyBy = Inbound.UpdatedByUser?.Username ?? "System";
-             items.Add(new TimelineItem
+             items.Add(new Models.TimelineItem
             {
                 Date = Inbound.UpdatedAt,
                 Title = "رد / إجراء",
                 Description = $"{Inbound.Reply} (بواسطة: {replyBy})",
-                Type = TimelineItemType.Response,
+                Type = Models.TimelineItemType.Response,
                 AttachmentUrl = Inbound.ReplyAttachmentUrl
             });
         }
 
         // Sort by date ascending (oldest first)
-        Timeline = new ObservableCollection<TimelineItem>(items.OrderBy(x => x.Date));
+        Timeline = new ObservableCollection<Models.TimelineItem>(items.OrderBy(x => x.Date));
     }
 
     private void ExecuteEdit(object? parameter)
@@ -364,7 +385,7 @@ public class InboundDetailsViewModel : ViewModelBase
 
     private void ExecuteOpenTimelineAttachment(object? parameter)
     {
-        if (parameter is TimelineItem timelineItem && !string.IsNullOrEmpty(timelineItem.AttachmentUrl))
+        if (parameter is Models.TimelineItem timelineItem && !string.IsNullOrEmpty(timelineItem.AttachmentUrl))
         {
             try
             {
@@ -380,22 +401,30 @@ public class InboundDetailsViewModel : ViewModelBase
             }
         }
     }
+
+    private void ExecuteEditTimelineItem(object? parameter)
+    {
+        if (parameter is Models.TimelineItem item && (item.Type == Models.TimelineItemType.Transfer || item.Type == Models.TimelineItemType.Response))
+        {
+            if (item.RelatedEngineerId.HasValue)
+            {
+                // Find the transfer record
+                var transfer = Inbound.Transfers.FirstOrDefault(t => t.EngineerId == item.RelatedEngineerId.Value);
+                if (transfer != null)
+                {
+                    var editTransferVm = new EditTransferViewModel(_contextFactory, _notificationService, _currentUserService, transfer);
+                    var editTransferDialog = new Views.EditTransferDialog(editTransferVm);
+                    
+                    editTransferVm.RequestClose += () => 
+                    {
+                        editTransferDialog.Close();
+                        System.Windows.Application.Current.Dispatcher.Invoke(() => _ = LoadDetailsAsync());
+                    };
+
+                    editTransferDialog.ShowDialog();
+                }
+            }
+        }
+    }
 }
 
-public class TimelineItem
-{
-    public DateTime Date { get; set; }
-    public string Title { get; set; } = string.Empty;
-    public string Description { get; set; } = string.Empty;
-    public TimelineItemType Type { get; set; }
-    public string? AttachmentUrl { get; set; } // المرفق المرتبط بهذا الإجراء
-    public bool HasAttachment => !string.IsNullOrEmpty(AttachmentUrl);
-}
-
-public enum TimelineItemType  
-{
-    Creation,
-    Transfer,
-    Response,
-    StatusChange
-}

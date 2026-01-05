@@ -26,6 +26,7 @@ public class DCMSDbContext : DbContext
     public DbSet<InboundResponsibleEngineer> InboundResponsibleEngineers { get; set; }
     public DbSet<InboundTransfer> InboundTransfers { get; set; }
     public DbSet<InboundCode> InboundCodes { get; set; }
+    public DbSet<AiRequestLog> AiRequestLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -111,6 +112,8 @@ public class DCMSDbContext : DbContext
             entity.Property(e => e.ResponsibleEngineer).HasColumnName("responsible_engineer").HasMaxLength(100);
             entity.Property(e => e.OutboundDate).HasColumnName("outbound_date").IsRequired();
             entity.Property(e => e.AttachmentUrls).HasColumnName("attachment_urls");
+            entity.Property(e => e.OriginalAttachmentUrl).HasColumnName("original_attachment_url");
+            entity.Property(e => e.ReplyAttachmentUrl).HasColumnName("reply_attachment_url");
             entity.Property(e => e.CreatedByUserId).HasColumnName("created_by");
             entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("CURRENT_TIMESTAMP");
@@ -250,6 +253,12 @@ public class DCMSDbContext : DbContext
             entity.Property(e => e.EndDateTime).HasColumnName("end_date_time").IsRequired();
             entity.Property(e => e.Location).HasColumnName("location").HasMaxLength(100);
             entity.Property(e => e.Attendees).HasColumnName("attendees");
+            
+            // New Analysis Fields Configuration
+            entity.Property(e => e.IsOnline).HasColumnName("is_online").HasDefaultValue(false);
+            entity.Property(e => e.Country).HasColumnName("country").HasMaxLength(50);
+            entity.Property(e => e.RelatedProject).HasColumnName("related_project").HasMaxLength(100);
+            entity.Property(e => e.RelatedPartner).HasColumnName("related_partner").HasMaxLength(100);
             
             // Recurrence
             entity.Property(e => e.IsRecurring).HasColumnName("is_recurring").HasDefaultValue(false);
@@ -393,5 +402,32 @@ public class DCMSDbContext : DbContext
             entity.HasIndex(e => e.Code).IsUnique();
         });
 
+        // Configure AiRequestLog
+        modelBuilder.Entity<AiRequestLog>(entity =>
+        {
+            entity.ToTable("ai_request_logs");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserPrompt).HasColumnName("user_prompt").IsRequired();
+            entity.Property(e => e.AiResponse).HasColumnName("ai_response").IsRequired();
+            entity.Property(e => e.ActionExecuted).HasColumnName("action_executed").HasMaxLength(100);
+            entity.Property(e => e.PromptTokens).HasColumnName("prompt_tokens");
+            entity.Property(e => e.CompletionTokens).HasColumnName("completion_tokens");
+            entity.Property(e => e.SecondsSaved).HasColumnName("seconds_saved");
+            entity.Property(e => e.IsSuccess).HasColumnName("is_success").HasDefaultValue(true);
+            entity.Property(e => e.UserFeedback).HasColumnName("user_feedback");
+            entity.Property(e => e.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+
+            entity.HasOne(e => e.User)
+                .WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasIndex(e => e.CreatedAt);
+            entity.HasIndex(e => e.UserId);
+        });
+
     }
+
 }

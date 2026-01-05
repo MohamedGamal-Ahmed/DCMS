@@ -24,6 +24,71 @@ namespace DCMS.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("DCMS.Domain.Entities.AiRequestLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ActionExecuted")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("action_executed");
+
+                    b.Property<string>("AiResponse")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("ai_response");
+
+                    b.Property<int>("CompletionTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("completion_tokens");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<bool>("IsSuccess")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_success");
+
+                    b.Property<int>("PromptTokens")
+                        .HasColumnType("integer")
+                        .HasColumnName("prompt_tokens");
+
+                    b.Property<int>("SecondsSaved")
+                        .HasColumnType("integer")
+                        .HasColumnName("seconds_saved");
+
+                    b.Property<bool?>("UserFeedback")
+                        .HasColumnType("boolean")
+                        .HasColumnName("user_feedback");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("UserPrompt")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_prompt");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ai_request_logs", "dcms");
+                });
+
             modelBuilder.Entity("DCMS.Domain.Entities.AuditLog", b =>
                 {
                     b.Property<int>("Id")
@@ -648,6 +713,11 @@ namespace DCMS.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("attendees");
 
+                    b.Property<string>("Country")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("country");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -671,6 +741,12 @@ namespace DCMS.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false)
                         .HasColumnName("is_notification_sent");
+
+                    b.Property<bool>("IsOnline")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_online");
 
                     b.Property<bool>("IsRecurring")
                         .ValueGeneratedOnAdd()
@@ -698,6 +774,16 @@ namespace DCMS.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("recurrence_type");
+
+                    b.Property<string>("RelatedPartner")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("related_partner");
+
+                    b.Property<string>("RelatedProject")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("related_project");
 
                     b.Property<int?>("ReminderMinutesBefore")
                         .HasColumnType("integer")
@@ -929,6 +1015,16 @@ namespace DCMS.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("users", "dcms");
+                });
+
+            modelBuilder.Entity("DCMS.Domain.Entities.AiRequestLog", b =>
+                {
+                    b.HasOne("DCMS.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("DCMS.Domain.Entities.AuditLog", b =>

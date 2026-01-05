@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using DCMS.WPF.Services;
 using DCMS.Domain.Enums;
 using Microsoft.Extensions.DependencyInjection;
+using DCMS.Infrastructure.Services;
 
 namespace DCMS.WPF.ViewModels;
 
@@ -98,7 +99,7 @@ public class PostaOutboundViewModel : ViewModelBase
     public ICommand ClearCommand { get; }
     public ICommand ManageCodesCommand { get; }
 
-    public bool IsAdmin => _currentUserService.CurrentUser?.Role == UserRole.Admin;
+    public bool IsAdmin => _currentUserService.CurrentUser?.Role == UserRole.Admin || _currentUserService.CurrentUser?.Role == UserRole.OfficeManager;
 
     private void ExecuteManageCodes(object? parameter)
     {
@@ -120,6 +121,13 @@ public class PostaOutboundViewModel : ViewModelBase
 
         try
         {
+            if (!ResponsibleEngineerSelector.SelectedEngineers.Any())
+            {
+                MessageBox.Show("يرجى اختيار مهندس مسئول واحد على الأقل.", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+                IsSaving = false;
+                return;
+            }
+
             // Generate number on save
             var generatedNumber = await _numberingService.GenerateNextOutboundNumberAsync();
             SubjectNumber = generatedNumber;
@@ -134,6 +142,7 @@ public class PostaOutboundViewModel : ViewModelBase
                 RelatedInboundNo = RelatedInboundNo,
                 OutboundDate = OutboundDate.ToUniversalTime(),
                 AttachmentUrls = !string.IsNullOrEmpty(AttachmentUrl) ? new List<string> { AttachmentUrl } : new List<string>(),
+                ResponsibleEngineer = string.Join(", ", ResponsibleEngineerSelector.SelectedEngineers.Select(e => e.FullName)),
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };

@@ -14,6 +14,8 @@
 
 # Publish output
 publish/
+PublishOutput/
+publish_final/
 
 # NuGet packages
 *.nupkg
@@ -49,11 +51,37 @@ ehthumbs.db
 # Rider IDE
 .idea/
 
-# User settings
+# ========================================
+# SENSITIVE FILES - DO NOT UPLOAD! 
+# ========================================
+# Config files with secrets (Connection Strings, API Keys)
+appsettings.json
+appsettings.Local.json
 appsettings.Development.json
+appsettings.Production.json
 
-# Backup files
+# ========================================
+# DEVELOPMENT / TEMP FILES
+# ========================================
 *.bak
 *.backup
 *.tmp
 *_backup
+*.log
+build_errors.txt
+wpf_build_errors.txt
+
+# SQL scripts (local development)
+*.sql
+
+# Temp images
+*.png
+!src/DCMS.WPF/Assets/*.png
+
+# Excel files (local data)
+*.xlsx
+*.xls
+
+# Qodo / Other tools
+.qodo/
+.agent/

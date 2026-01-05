@@ -4,7 +4,9 @@ using System.Windows.Input;
 using DCMS.Domain.Entities;
 using DCMS.Domain.Enums;
 using DCMS.Infrastructure.Data;
+using DCMS.Infrastructure.Services;
 using DCMS.WPF.Helpers;
+using DCMS.WPF.Services;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
@@ -15,10 +17,10 @@ namespace DCMS.WPF.ViewModels;
 public class RequestInboundViewModel : ViewModelBase
 {
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
-    private readonly Services.NotificationService _notificationService;
-    private readonly Services.NumberingService _numberingService;
-    private readonly Services.CodeLookupService _codeLookupService;
-    private readonly Services.CurrentUserService _currentUserService;
+    private readonly NotificationService _notificationService;
+    private readonly NumberingService _numberingService;
+    private readonly CodeLookupService _codeLookupService;
+    private readonly CurrentUserService _currentUserService;
     private string _subjectNumber = string.Empty;
     private string _code = string.Empty;
     private string _subject = string.Empty;
@@ -32,7 +34,7 @@ public class RequestInboundViewModel : ViewModelBase
 
     private readonly IServiceProvider _serviceProvider;
 
-    public RequestInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, Services.NotificationService notificationService, Services.NumberingService numberingService, Services.CodeLookupService codeLookupService, Services.CurrentUserService currentUserService, IServiceProvider serviceProvider)
+    public RequestInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, NotificationService notificationService, NumberingService numberingService, CodeLookupService codeLookupService, CurrentUserService currentUserService, IServiceProvider serviceProvider)
     {
         _contextFactory = contextFactory;
         _notificationService = notificationService;
@@ -53,10 +55,10 @@ public class RequestInboundViewModel : ViewModelBase
     }
 
     // Code Lookup Integration
-    public ObservableCollection<Services.CodeEntry> AvailableCodes => _codeLookupService.AvailableCodes;
+    public ObservableCollection<CodeEntry> AvailableCodes => _codeLookupService.AvailableCodes;
     
-    private Services.CodeEntry? _selectedCodeEntry;
-    public Services.CodeEntry? SelectedCodeEntry
+    private CodeEntry? _selectedCodeEntry;
+    public CodeEntry? SelectedCodeEntry
     {
         get => _selectedCodeEntry;
         set
@@ -140,7 +142,7 @@ public class RequestInboundViewModel : ViewModelBase
     public ICommand ClearCommand { get; }
     public ICommand ManageCodesCommand { get; }
 
-    public bool IsAdmin => _currentUserService.CurrentUser?.Role == UserRole.Admin;
+    public bool IsAdmin => _currentUserService.CurrentUser?.Role == UserRole.Admin || _currentUserService.CurrentUser?.Role == UserRole.OfficeManager;
 
     private void ExecuteManageCodes(object? parameter)
     {
@@ -167,6 +169,13 @@ public class RequestInboundViewModel : ViewModelBase
 
         try
         {
+            if (string.IsNullOrWhiteSpace(ResponsibleEngineer))
+            {
+                MessageBox.Show("يرجى اختيار المهندس المسئول.", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+                IsSaving = false;
+                return;
+            }
+
             // Generate number on save
             var generatedNumber = await _numberingService.GenerateNextInboundNumberAsync();
             SubjectNumber = generatedNumber;

@@ -5,7 +5,9 @@ using System.Windows.Input;
 using DCMS.Domain.Entities;
 using DCMS.Domain.Enums;
 using DCMS.Infrastructure.Data;
-using DCMS.WPF.Helpers;
+using Microsoft.Extensions.DependencyInjection;
+using DCMS.Infrastructure.Services;
+using DCMS.WPF.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace DCMS.WPF.ViewModels;
@@ -13,8 +15,8 @@ namespace DCMS.WPF.ViewModels;
 public class ContractInboundViewModel : ViewModelBase
 {
     private readonly IDbContextFactory<DCMSDbContext> _contextFactory;
-    private readonly Services.NotificationService _notificationService;
-    private readonly Services.NumberingService _numberingService;
+    private readonly NotificationService _notificationService;
+    private readonly NumberingService _numberingService;
     private string _projectName = string.Empty;
     private DateTime _signingDate = DateTime.Now;
     private string _party1Name = string.Empty;
@@ -31,7 +33,7 @@ public class ContractInboundViewModel : ViewModelBase
     private string _subjectNumber = string.Empty; // Added backing field
     private string _code = string.Empty; // Added backing field
 
-    public ContractInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, Services.NotificationService notificationService, Services.NumberingService numberingService)
+    public ContractInboundViewModel(IDbContextFactory<DCMSDbContext> contextFactory, NotificationService notificationService, NumberingService numberingService)
     {
         _contextFactory = contextFactory;
         _notificationService = notificationService;
@@ -97,8 +99,14 @@ public class ContractInboundViewModel : ViewModelBase
                 Enum.TryParse<ContractType>(tagValue, out var parsedType);
                 contractType = parsedType;
             }
+            if (!ResponsibleEngineerSelector.SelectedEngineers.Any())
+            {
+                MessageBox.Show("يرجى اختيار مهندس مسئول واحد على الأقل.", "تنبيه", MessageBoxButton.OK, MessageBoxImage.Warning);
+                IsSaving = false;
+                return;
+            }
 
-            // Generate number on save
+            // Generate auto-number on save
             var generatedNumber = await _numberingService.GenerateNextInboundNumberAsync();
             SubjectNumber = generatedNumber;
 
@@ -115,6 +123,7 @@ public class ContractInboundViewModel : ViewModelBase
                 ContractType = contractType,
                 // FirstParty/SecondParty not in Inbound
                 // CreatedByUserId = _currentUser?.Id, // Missing _currentUser
+                ResponsibleEngineer = string.Join(", ", ResponsibleEngineerSelector.SelectedEngineers.Select(e => e.FullName)),
                 CreatedAt = DateTime.UtcNow, 
                 UpdatedAt = DateTime.UtcNow 
             };

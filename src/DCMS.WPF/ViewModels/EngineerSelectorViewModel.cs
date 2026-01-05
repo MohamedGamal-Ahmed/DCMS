@@ -97,10 +97,29 @@ public class EngineerSelectorViewModel : ViewModelBase
         {
             if (string.IsNullOrWhiteSpace(SearchText)) return false;
             
-            // Check if engineer already exists
-            return !_allEngineers.Any(e => 
-                e.Engineer.FullName.Equals(SearchText, StringComparison.OrdinalIgnoreCase));
+            var normalizedSearch = NormalizeName(SearchText);
+            
+            // Allow command ONLY if the engineer EXISTS
+            return _allEngineers.Any(e => 
+                NormalizeName(e.Engineer.FullName).Equals(normalizedSearch, StringComparison.OrdinalIgnoreCase));
         }
+    }
+    
+    private string NormalizeName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+        
+        var normalized = name.Trim();
+        // Remove common prefixes
+        var prefixes = new[] { "Eng.", "Eng ", "م.", "م ", "مهندس" };
+        foreach (var prefix in prefixes)
+        {
+            if (normalized.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                normalized = normalized.Substring(prefix.Length).Trim();
+            }
+        }
+        return normalized;
     }
 
     public bool HasSelectedEngineers => SelectedEngineers.Count > 0;
@@ -141,45 +160,34 @@ public class EngineerSelectorViewModel : ViewModelBase
                     var engineerItem = new EngineerItemViewModel { Engineer = existingEngineer };
                     engineerItem.PropertyChanged += EngineerItem_PropertyChanged;
                     _allEngineers.Add(engineerItem);
-                    
-                    // Auto-select it
-                    engineerItem.IsSelected = true;
-                    SelectedEngineers.Add(existingEngineer);
                 }
                 
+                // Add to selected (Modify to just select, not create)
+                 var itemToSelect = _allEngineers.First(e => e.Engineer.Id == existingEngineer.Id);
+                 itemToSelect.IsSelected = true;
+                 if (!SelectedEngineers.Any(se => se.Id == existingEngineer.Id))
+                 {
+                     SelectedEngineers.Add(existingEngineer);
+                 }
+
                 SearchText = string.Empty;
-                
-                // Clear status after 3 seconds
-                await Task.Delay(3000);
+                StatusMessage = "تم اختيار المهندس"; 
+                await Task.Delay(2000);
                 StatusMessage = string.Empty;
                 return;
             }
 
-            var newEngineer = new Engineer
-            {
-                FullName = trimmedName,
-                IsActive = true,
-                IsResponsibleEngineer = _responsibleEngineersOnly
-            };
-
-            context.Engineers.Add(newEngineer);
-            await context.SaveChangesAsync();
-
-            // Add to local list
-            var newEngineerItem = new EngineerItemViewModel { Engineer = newEngineer };
-            newEngineerItem.PropertyChanged += EngineerItem_PropertyChanged;
-            _allEngineers.Add(newEngineerItem);
-
-            // Add to selected
-            newEngineerItem.IsSelected = true;
-            SelectedEngineers.Add(newEngineer);
-
-            SearchText = string.Empty;
-            StatusMessage = $"تمت إضافة '{newEngineer.FullName}' بنجاح";
-
-            // Clear status after 2 seconds
-            await Task.Delay(2000);
+            // If we get here, the engineer does not exist.
+            // WE DO NOT ALLOW CREATION anymore.
+            StatusMessage = "عذراً، هذا المهندس غير مسجل في النظام. يرجى التواصل مع المدير لإضافته.";
+            await Task.Delay(3000);
             StatusMessage = string.Empty;
+            return;
+
+            /*
+            // Creation Logic Removed
+            ...
+            */
         }
         catch (DbUpdateException)
         {

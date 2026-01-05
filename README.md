@@ -1,48 +1,50 @@
 # 📮 Document Correspondence Management System (DCMS)
 
-نظام متكامل لإدارة المراسلات الصادرة والواردة، مبني بتقنية **C# + WPF** مع **Clean Architecture**.
+نظام متكامل واحترافي لإدارة المراسلات الصادرة والواردة، مبني بتقنية **C# + WPF** مع **Clean Architecture**. يتميز النظام بواجهة مستخدم عصرية ودعم كامل للذكاء الاصطناعي للمساعدة في إدارة المستندات.
 
 ## ✨ المميزات الرئيسية
 
 ### 📊 لوحة القيادة (Dashboard)
-- إحصائيات فورية للمراسلات
-- رسوم بيانية تفاعلية
-- دعم كامل للغة العربية (RTL)
+- إحصائيات فورية للمراسلات (الوارد، الصادر، المعلق).
+- رسوم بيانية تفاعلية لتحليل البيانات.
+- دعم كامل للغة العربية (RTL) مع تصميم عصري (Material Design).
+
+### 🤖 المساعد الذكي (AI Assistant)
+- دردشة ذكية (AiChatService) للمساعدة في الاستعلام عن المراسلات.
+- تحليل محتوى المستندات والردود الآلية.
+- مركز قيادة (Command Center) متكامل للذكاء الاصطناعي.
 
 ### 📥 إدارة الوارد (Inbound)
-- تصنيفات متعددة: Posta, Request, Mission
-- إدارة الإيميلات
-- إدارة العقود
-- تتبع حالة المعاملات
-- رفع المرفقات
+- تصنيفات متعددة: بريد (Posta)، طلبات (Request)، مأموريات (Mission).
+- إدارة متقدمة للإيميلات والعقود.
+- تتبع حالة المعاملات (جديد، قيد التنفيذ، منتهي).
+- نظام تحويل المعاملات بين المهندسين وتعيين المسؤولين.
+- رفع وأرشفة المرفقات الأصلية ومرفقات الرد.
 
 ### 📤 إدارة الصادر (Outbound)
-- ربط بالوارد
-- أرشفة الوثائق
-- إدارة المرفقات
+- ربط الصادر بالوارد المتعلق به.
+- أرشفة الوثائق الصادرة وإدارة المرفقات المتعددة.
+- تتبع المراسلات الموجهة للجهات الخارجية.
 
-### 🔍 البحث والتقارير
-- بحث متقدم في جميع المعاملات
-- فلترة حسب التاريخ والحالة
-- تصدير إلى Excel
+### 🔍 البحث والبحث العالمي (Global Search)
+- محرك بحث متقدم يبحث في جميع أنواع المعاملات.
+- فلترة دقيقة حسب التاريخ، المهندس، الحالة، والجهة.
+- ميزة "العناصر الأخيرة" (Recent Items) لسرعة الوصول.
 
-### 📅 التقويم
-- إدارة الاجتماعات
-- تتبع المواعيد النهائية
-- كشف التعارضات
+### 📅 التقويم والمفكرة (Calendar & Meeting Agenda)
+- إدارة الاجتماعات ومواعيد العمل.
+- كشف التعارضات في المواعيد.
+- واجهة أجندة تفاعلية لعرض الاجتماعات اليومية.
 
-### 🔔 نظام الإشعارات
-- إشعارات داخل التطبيق
-- عداد الإشعارات غير المقروءة
-- إشعارات التعيين والمهام المتأخرة
+### 🔔 نظام الإشعارات المتقدم
+- إشعارات فورية عند التعيين بمهام جديدة.
+- تتبع المهام المتأخرة (Overdue) وتنبيه المستخدمين.
+- إشعارات داخل التطبيق مع عداد مباشر في شريط المهام.
 
-### 👥 إدارة المستخدمين (Admin)
-- ثلاثة أدوار: Admin, Technical Manager, Follow-up Staff
-- صلاحيات محددة لكل دور
-
-### 💾 النسخ الاحتياطي (Admin)
-- نسخ احتياطي لقاعدة البيانات
-- استعادة من نسخة سابقة
+### 👥 إدارة المستخدمين والصلاحيات (RBAC)
+- نظام تحكم في الوصول مبني على الأدوار (Role-Based Access Control).
+- أدوار محددة: Admin, Technical Manager, Office Manager, Follow-up Staff.
+- سجل تدقيق (Audit Log) لتتبع جميع العمليات التي تتم على النظام.
 
 ---
 
@@ -51,182 +53,38 @@
 | المكون | التقنية | الإصدار |
 |--------|---------|---------|
 | **Framework** | .NET | 8.0 |
-| **UI** | WPF | - |
+| **UI** | WPF (Windows Presentation Foundation) | - |
 | **Architecture** | Clean Architecture + MVVM | - |
-| **Database** | PostgreSQL (NeonDB) | 16+ |
+| **Database** | SQL Server / PostgreSQL | - |
 | **ORM** | Entity Framework Core | 8.0 |
-| **DB Driver** | Npgsql | 8.0 |
-| **DI Container** | Microsoft.Extensions.DependencyInjection | 8.0 |
-| **Validation** | FluentValidation | 11.9 |
+| **AI Integration** | Google Gemini / OpenAI (via Infrastructure Services) | - |
 | **UI Library** | MaterialDesignInXAML | 5.0 |
 
 ---
 
-## 📂 هيكلية المشروع
+## 📂 هيكلية المشروع (Clean Architecture)
 
-```
-DCMS/
-├── src/
-│   ├── DCMS.Domain/              # Core Layer - Entities & Enums
-│   │   ├── Entities/
-│   │   │   ├── User.cs
-│   │   │   ├── Inbound.cs
-│   │   │   ├── Outbound.cs
-│   │   │   ├── Email.cs
-│   │   │   ├── Contract.cs
-│   │   │   ├── ContractParty.cs
-│   │   │   ├── CalendarEvent.cs
-│   │   │   ├── EventAttendee.cs
-│   │   │   ├── Notification.cs
-│   │   │   └── AuditLog.cs
-│   │   └── Enums/
-│   │       ├── UserRole.cs
-│   │       ├── CorrespondenceStatus.cs
-│   │       ├── InboundCategory.cs
-│   │       ├── ContractStatus.cs
-│   │       └── NotificationType.cs
-│   │
-│   ├── DCMS.Application/         # Use Cases Layer
-│   │   ├── Interfaces/
-│   │   ├── DTOs/
-│   │   ├── UseCases/
-│   │   └── Validators/
-│   │
-│   ├── DCMS.Infrastructure/      # Data Access Layer
-│   │   ├── Data/
-│   │   │   ├── DCMSDbContext.cs
-│   │   │   └── Configurations/
-│   │   ├── Repositories/
-│   │   └── Services/
-│   │
-│   └── DCMS.WPF/                 # Presentation Layer
-│       ├── Views/
-│       ├── ViewModels/
-│       ├── Controls/
-│       ├── Resources/
-│       └── appsettings.json
-│
-└── DCMS.sln
-```
+- **DCMS.Domain**: الطبقة المركزية التي تحتوي على الكيانات (Entities) والمنطق الأساسي (Core Logic) دون أي اعتماديات خارجية.
+- **DCMS.Application**: تحتوي على قوالب البيانات (DTOs) والواجهات (Interfaces) ومنطق الأعمال (Use Cases).
+- **DCMS.Infrastructure**: تنفيذ الواجهات، الوصول لقاعدة البيانات، والخدمات الخارجية مثل خدمة الذكاء الاصطناعي.
+- **DCMS.WPF**: طبقة العرض (UI) المبنية بنمط MVVM لضمان فصل الواجهة عن المنطق.
 
 ---
 
 ## 🚀 التشغيل والإعداد
 
-### المتطلبات
-- .NET 8.0 SDK
-- PostgreSQL Database (NeonDB)
-- Visual Studio 2022 أو VS Code
+### 1. المتطلبات
+- .NET 8.0 SDK.
+- SQL Server (أو PostgreSQL حسب الإعداد).
+- Visual Studio 2022.
 
-### 1. إعداد قاعدة البيانات
-
-قم بتحديث `appsettings.json` في مشروع `DCMS.WPF`:
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=YOUR_NEON_HOST;Database=neondb;Username=neondb_owner;Password=YOUR_PASSWORD;SSL Mode=Require;Trust Server Certificate=true"
-  },
-  "AppSettings": {
-    "AttachmentsPath": "D:\\DCMS_Attachments",
-    "BackupsPath": "D:\\DCMS_Backups"
-  }
-}
-```
-
-### 2. تطبيق Migrations
-
-```bash
-cd src/DCMS.Infrastructure
-dotnet ef migrations add InitialCreate --startup-project ../DCMS.WPF
-dotnet ef database update --startup-project ../DCMS.WPF
-```
-
-### 3. تشغيل التطبيق
-
-```bash
-cd src/DCMS.WPF
-dotnet run
-```
-
-أو من Visual Studio: اضغط F5
+### 2. الإعداد
+- قم بتحديث `appsettings.json` بسلسلة الاتصال (Connection String) ومفاتيح API الخاصة بالذكاء الاصطناعي.
+- قم بتشغيل `dotnet ef database update` لإنشاء قاعدة البيانات.
 
 ---
 
-## 🗄️ قاعدة البيانات
-
-### الجداول الرئيسية
-
-- **users** - المستخدمون والصلاحيات
-- **inbound** - المراسلات الواردة
-- **outbound** - المراسلات الصادرة
-- **emails** - الإيميلات
-- **contracts** - العقود
-- **contract_parties** - أطراف العقود
-- **calendar_events** - الأحداث والاجتماعات
-- **event_attendees** - الحضور
-- **notifications** - الإشعارات
-- **audit_log** - سجل التغييرات
-
-### المستخدم الافتراضي
-
-```
-Username: admin
-Password: admin (سيتم تشفيره بـ SHA-256)
-```
-
----
-
-## 🏗️ Clean Architecture
-
-المشروع يتبع مبادئ Clean Architecture:
-
-1. **Domain Layer** - لا يعتمد على أي طبقة أخرى
-2. **Application Layer** - يعتمد فقط على Domain
-3. **Infrastructure Layer** - يعتمد على Application و Domain
-4. **Presentation Layer** - يعتمد على جميع الطبقات
-
-### مميزات الهيكلة:
-- ✅ Separation of Concerns
-- ✅ Testability
-- ✅ Maintainability
-- ✅ Scalability
-- ✅ Independence من Frameworks
-
----
-
-## 📝 الخطوات القادمة
-
-### المرحلة الثانية - Core Features
-- [ ] تنفيذ Authentication
-- [ ] تنفيذ Dashboard
-- [ ] تنفيذ Inbound Forms
-- [ ] تنفيذ Outbound Form
-- [ ] تنفيذ File Storage Service
-
-### المرحلة الثالثة - Advanced Features
-- [ ] تنفيذ Search
-- [ ] تنفيذ Calendar
-- [ ] تنفيذ Contracts
-- [ ] تنفيذ Notifications
-- [ ] تنفيذ User Management
-
-### المرحلة الرابعة - DevOps
-- [ ] GitHub Actions Pipeline
-- [ ] WiX Installer
-- [ ] Auto-Update System
-- [ ] Unit Tests
-
----
-
-## 📄 الترخيص
+## 📄 الترخيص والملكية
 
 جميع الحقوق محفوظة © 2025
-
----
-
-## 👨‍💻 المطور
-
-**Mohamed Gamal**
-
-تم بناء المشروع بنجاح! ✅
+**المطور:** Mohamed Gamal
